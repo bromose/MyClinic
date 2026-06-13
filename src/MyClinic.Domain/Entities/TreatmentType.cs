@@ -14,21 +14,27 @@ namespace MyClinic.Domain.Entities;
 public class TreatmentType : AggregateRoot
 {
     public string Name { get; private set; } = string.Empty;
+    public CoPaymentAmount CoPaymentAmount { get; private set; } = new(0);
 
+    public bool RequiresCoPayment => CoPaymentAmount.Amount > 0;
 
     // Parameterløs constructor to EF Core
     private TreatmentType()
     {
     }
 
-    public TreatmentType(string name)
+    public TreatmentType(string name, CoPaymentAmount coPaymentAmount)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Treatment type must have a name.");
 
         Id = Guid.NewGuid();
         Name = name;
+        CoPaymentAmount = coPaymentAmount;
     }
 
-
+    public void UpdateCoPaymentAmount(double amount)
+    {
+        CoPaymentAmount = new CoPaymentAmount(amount);
+    }
 }

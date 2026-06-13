@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using MyClinic.Domain.Notification;
+using MyClinic.Domain.Discount;
 using MyClinic.Infrastructure.Notification;
 using MyClinic.Infrastructure.Persistence;
 using MyClinic.Infrastructure.Readers;
@@ -92,6 +93,5 @@ public static class InfrastructureServiceCollectionExtensions
         // IEnumerable<INotification> og kalder dem alle).
         services.AddSingleton<INotification, EmailNotification>();
         services.AddSingleton<INotification, SmsNotification>();
-
     }
 }
