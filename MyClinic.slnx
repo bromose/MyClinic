@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MyClinic.Domain/MyClinic.Domain.csproj" />
+    <Project Path="src/MyClinic.Infrastructure/MyClinic.Infrastructure.csproj" />
+    <Project Path="src/MyClinic.UseCases/MyClinic.UseCases.csproj" />
   </Folder>
 </Solution>

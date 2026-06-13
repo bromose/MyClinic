@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MyClinic.Domain\MyClinic.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Tillader test-projektet at instantiere internal sealed use case-impl
+         direkte (jf. kap. 11 — Composition Root og kontrakter). -->
+    <InternalsVisibleTo Include="MyClinic.UseCases.Tests" />
+  </ItemGroup>
+</Project>
