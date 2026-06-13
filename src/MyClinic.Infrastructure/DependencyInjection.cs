@@ -93,5 +93,16 @@ public static class InfrastructureServiceCollectionExtensions
         // IEnumerable<INotification> og kalder dem alle).
         services.AddSingleton<INotification, EmailNotification>();
         services.AddSingleton<INotification, SmsNotification>();
+
+        // Black Friday-simulation (kap. 23 — read-projection).
+        // Vi registrerer den parallelle som default — den sekventielle er
+        // kun to benchmark-sammenligning from Console-appen.
+        services.AddScoped<BlackFridaySimulationSequentialQueryImpl>();
+        services.AddScoped<IBlackFridaySimulationQuery, BlackFridaySimulationQueryImpl>();
+
+        // BlackFridayDiscount skal også kunne injiceres som konkret type,
+        // ikke bare som IDiscountStrategy (jf. kap. 23 §23.3.1 — query handlers
+        // bruger den specifikke strategy, ikke hele CoPaymentCalculator).
+        services.AddScoped<BlackFridayDiscount>();
     }
 }

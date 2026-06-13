@@ -35,21 +35,31 @@ internal sealed class ConsultationReader : IConsultationReader
 
     public async Task<IReadOnlyList<ConsultationDto>> GetAllAsync()
     {
-        return await _db.Consultations
+        return await GetAllQueryable().ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<ConsultationDto>> GetForMonthAsync(int year, int month)
+    {
+        return await GetAllQueryable().Where(a => a.From.Year == year && a.From.Month == month).ToListAsync();
+    }
+
+    private IQueryable<ConsultationDto> GetAllQueryable()
+    {
+        return _db.Consultations
             .AsNoTracking()
             .Select(k => new ConsultationDto(
                 k.Id,
                 k.Time.From,
                 k.Time.To,
                 k.TreatmentTypeId,
-                _db.TreatmentTypes.Where(bt => bt.Id == k.TreatmentTypeId).Select(bt => bt.Name).FirstOrDefault() ?? "",
+                _db.TreatmentTypes.Where(bt => bt.Id == k.TreatmentTypeId).Select(bt => bt.Name).FirstOrDefault() ??
+                "",
                 k.PatientId,
                 _db.Patients.Where(p => p.Id == k.PatientId).Select(p => p.Name).FirstOrDefault() ?? "",
                 k.PractitionerId,
                 _db.Practitioners.Where(b => b.Id == k.PractitionerId).Select(b => b.Name).FirstOrDefault() ?? "",
                 k.Status.ToString(),
-                k.Note))
-            .ToListAsync();
+                k.Note)).AsQueryable();
     }
 }
 

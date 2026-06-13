@@ -80,6 +80,9 @@ static async Task RunMenuAsync(IServiceProvider rootSp)
                 case "6":
                     await SeedManyConsultationsAsync(sp);
                     break;
+                case "7":
+                    await BenchmarkBlackFridayAsync(sp);
+                    break;
                 default:
                     Console.WriteLine("Invalidt valg.");
                     break;
@@ -344,5 +347,55 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
 
 // === Benchmark Black Friday-discount (kap. 23 §23.4) =========================
 
+static async Task BenchmarkBlackFridayAsync(IServiceProvider sp)
+{
+    var simulatedDate = NextBlackFriday();
+    Console.WriteLine($"Simulerer Black Friday {simulatedDate:yyyy-MM-dd} …");
 
+    // Sequential reference (registreret som konkret type så vi kan hente begge)
+    var sekventiel = sp.GetRequiredService<BlackFridaySimulationSequentialQueryImpl>();
+    var parallel = sp.GetRequiredService<IBlackFridaySimulationQuery>();
+
+    // Warm-up så JIT og EF Core ikke forurener første måling.
+    _ = await sekventiel.Execute(simulatedDate);
+
+    var sw = Stopwatch.StartNew();
+    var sequentialResult = await sekventiel.Execute(simulatedDate);
+    sw.Stop();
+    Console.WriteLine($"Sequential: {sw.ElapsedMilliseconds:N0} ms");
+
+    sw.Restart();
+    var parallelResultat = await parallel.Execute(simulatedDate);
+    sw.Stop();
+    Console.WriteLine($"Parallel:    {sw.ElapsedMilliseconds:N0} ms");
+
+    Console.WriteLine();
+    Console.WriteLine($"Bookings:    {parallelResultat.NumberOfBookings:N0}");
+    Console.WriteLine($"Med discount:   {parallelResultat.NumberWithDiscount:N0}");
+    Console.WriteLine($"Samlet discount:{parallelResultat.TotalDiscount:N0} kr.");
+
+    if (sequentialResult.TotalDiscount != parallelResultat.TotalDiscount
+        || sequentialResult.NumberOfBookings != parallelResultat.NumberOfBookings
+        || sequentialResult.NumberWithDiscount != parallelResultat.NumberWithDiscount)
+    {
+        Console.WriteLine();
+        Console.WriteLine("⚠ INKONSISTENS: parallel og sekventiel returnerede forskelligt result!");
+    }
+}
+
+static DateTime NextBlackFriday()
+{
+    var today = DateTime.Today;
+    var year = today.Year;
+    var bf = BlackFridayThisYear(year);
+    if (bf < today) bf = BlackFridayThisYear(year + 1);
+    return bf;
+}
+
+static DateTime BlackFridayThisYear(int year)
+{
+    var nov1 = new DateTime(year, 11, 1);
+    var daysToFirstFriday = ((int)DayOfWeek.Friday - (int)nov1.DayOfWeek + 7) % 7;
+    return nov1.AddDays(daysToFirstFriday + 21);   // 4. fredag i november
+}
 

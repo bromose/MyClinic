@@ -54,3 +54,22 @@ public record SearchConsultationsRequest(
     Guid? PractitionerId,
     Guid? PatientId);
 
+public record MonthlyStatisticsDto(int Year, int Month, int Count, decimal TotalScore);
+
+
+// === Black Friday-simulation (kap. 23 — read-projection) ===
+//
+// Det her er en projektion, IKKE en command. Strategy-mønstret from kap. 18
+// genbruges på query-siden for at vise et hypotetisk "hvad nu hvis"-scenarie
+// uden at mutere consultation-aggregaterne (jf. kap. 18 §18.3.5 +
+// kap. 23 §23.3.1).
+
+public record BlackFridayReportDto(
+    int NumberOfBookings,
+    int NumberWithDiscount,
+    double TotalDiscount);
+
+public record DiscountProjectionDto(
+    Guid ConsultationId,
+    double CoPaymentAmount,
+    double DiscountAmount);

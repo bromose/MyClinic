@@ -14,6 +14,7 @@ public interface IConsultationReader
 {
     Task<ConsultationDto?> GetAsync(Guid id);
     Task<IReadOnlyList<ConsultationDto>> GetAllAsync();
+    Task<IReadOnlyList<ConsultationDto>> GetForMonthAsync(int year, int month);
 }
 
 public interface ITreatmentTypeReader
@@ -31,4 +32,13 @@ public interface IPractitionerReader
     Task<IReadOnlyList<PractitionerDto>> GetAllAsync();
 }
 
-
+// Black Friday-simulation (kap. 23 — read-projection).
+// "Query" beholdes for enkelt-action computational handlers (CQRS-stil),
+// hvor en "Reader" er en repository-lignende klasse med flere read-metoder.
+// Returnerer en hypotetisk rapport for hvad discountsne ville være hvis
+// "simulatedDate" var den dag bookingerne blev oprettet. Aggregaterne
+// muteres aldrig (jf. kap. 18 §18.3.5 + kap. 23 §23.3.1).
+public interface IBlackFridaySimulationQuery
+{
+    Task<BlackFridayReportDto> Execute(DateTime simulatedDate);
+}
