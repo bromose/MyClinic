@@ -318,4 +318,4 @@ It is tempting to pass `IConfiguration` down through all layers. Don't. Only the
 | Configuration spread out | Configuration lives with the layer that uses it |
 | Hard to reuse in Console/tests | Direct reuse: the same `AddInfrastructure` everywhere |
 
-This is **SOLID in practice**: each layer has one responsibility — includi
+This is **SOLID in practice**: each layer has one responsibility — including for its own DI setup.

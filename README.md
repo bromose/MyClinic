@@ -281,4 +281,9 @@ dotnet test
 - **4 identified Aggregate Roots**: Consultation, Patient, Practitioner, TreatmentType
 - **Static factory method**: `Consultation.Create()` enforces overlap as a general business rule
 - **Value Objects**: `TimeSlot` as a `record` — owned by Consultation, no lifecycle of its own
-- **CQS**: Commands (U
+- **CQS**: Commands (Use Cases) return `Task`, Queries return DTOs
+- **Facade layer**: Interfaces and DTOs only — no implementation
+- **EF Core 10**: `ComplexProperty` + `ToJson()` for Value Objects
+- **Repository per Aggregate Root**: `SaveAsync()` = `SaveChangesAsync()` (no `Update()`!)
+- **Query Handlers**: `AsNoTracking()` + `.Select()` for performance
+- **Testability**: Domain is tested without mocks, Use Cases are tested with Moq
