@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  MyClinic.Domain -> c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\src\MyClinic.Domain\bin\Debug\net10.0\MyClinic.Domain.dll
+  MyClinic.Facade -> c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\src\MyClinic.Facade\bin\Debug\net10.0\MyClinic.Facade.dll
+  MyClinic.UseCases -> c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\src\MyClinic.UseCases\bin\Debug\net10.0\MyClinic.UseCases.dll
+  MyClinic.Domain.Tests -> c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\tests\MyClinic.Domain.Tests\bin\Debug\net10.0\MyClinic.Domain.Tests.dll
+Test run for c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\tests\MyClinic.Domain.Tests\bin\Debug\net10.0\MyClinic.Domain.Tests.dll (.NETCoreApp,Version=v10.0)
+  MyClinic.UseCases.Tests -> c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\tests\MyClinic.UseCases.Tests\bin\Debug\net10.0\MyClinic.UseCases.Tests.dll
+Test run for c:\Cloud\SourceCode\2026F-DMVE251-2-sem-TMP\MyClinic\tests\MyClinic.UseCases.Tests\bin\Debug\net10.0\MyClinic.UseCases.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+
