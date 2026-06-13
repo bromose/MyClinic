@@ -7,22 +7,22 @@ namespace MyClinic.Domain.Entities;
 
 /// <summary>
 ///     AGGREGATE ROOT: Consultation
-///     Identificeret som Aggregate Root fordi:
-///     1. Egen livscyklus — oprettes og afsluttes/canceles uafhængigt
-///     2. Transaktionsgrænse — status, note og time ændres som én enhed
-///     3. Eget repository — IConsultationRepository
-///     4. Refereres via ID af eventuelle fremtidige aggregater
-///     Ejer: TimeSlot (Value Object — ingen egen identitet)
-///     Refererer to: Patient, Practitioner, TreatmentType via Guid — IKKE objektreferencer.
-///     Aggregater må ikke navigere direkte to andre aggregater.
-///     Createtelse sker via factory-metoden Create(), der håndhæver overlap-regler.
-///     Constructoren er privat — det er umuligt at oprette en ugyldig consultation.
+///     Identified as an Aggregate Root because:
+///     1. Own lifecycle — created and completed/cancelled independently
+///     2. Transaction boundary — status, note and time change as one unit
+///     3. Own repository — IConsultationRepository
+///     4. Referenced by ID from any future aggregates
+///     Owns: TimeSlot (Value Object — no identity of its own)
+///     References: Patient, Practitioner, TreatmentType via Guid — NOT object references.
+///     Aggregates must not navigate directly to other aggregates.
+///     Creation happens via the factory method Create(), which enforces overlap rules.
+///     The constructor is private — it is impossible to create an invalid consultation.
 /// </summary>
 public class Consultation : AggregateRoot
 {
     public TimeSlot Time { get; } = null!;
 
-    // Andre Aggregate Roots refereres via ID — IKKE via objektreferencer.
+    // Other Aggregate Roots are referenced by ID — NOT by object references.
     public Guid TreatmentTypeId { get; private set; }
     public Guid PatientId { get; private set; }
     public Guid PractitionerId { get; private set; }
@@ -33,12 +33,12 @@ public class Consultation : AggregateRoot
 
     public bool IsActive => Status != ConsultationStatus.Cancelled;
 
-    // Privat parameterløs constructor to EF Core
+    // Private parameterless constructor for EF Core
     private Consultation()
     {
     }
 
-    // Privat constructor — tvinger brug af factory-metoden Create()
+    // Private constructor — forces use of the factory method Create()
     private Consultation(
         TimeSlot time,
         Guid treatmentTypeId,
@@ -62,11 +62,11 @@ public class Consultation : AggregateRoot
         Status = ConsultationStatus.Planned;
     }
 
-    // ── Factory-metode ──────────────────────────────────────────────────
+    // ── Factory method ──────────────────────────────────────────────────
 
     /// <summary>
-    ///     Createter en ny consultation og validerer at den ikke overlapper
-    ///     med eksisterende bookinger for hverken patienten eller practitionersn.
+    ///     Creates a new consultation and validates that it does not overlap
+    ///     with existing bookings for either the patient or the practitioner.
     /// </summary>
     public static Consultation Create(
         TimeSlot time,
@@ -88,7 +88,7 @@ public class Consultation : AggregateRoot
         return consultation;
     }
 
-    // ── Tilstandsændringer ──────────────────────────────────────────────
+    // ── State changes ───────────────────────────────────────────────────
 
     public void UpdateTreatmentType(Guid newTreatmentTypeId)
     {
@@ -120,7 +120,7 @@ public class Consultation : AggregateRoot
         Status = ConsultationStatus.Completed;
     }
 
-    // ── Privat overlap-validering ───────────────────────────────────────
+    // ── Private overlap validation ──────────────────────────────────────
 
     private void ValidateNoOverlap(
         IEnumerable<Consultation> existingForPatient,
@@ -147,5 +147,4 @@ public class Consultation : AggregateRoot
                 $"The practitioner already has a booking "
                 + $"({practitionerOverlap.Time.From:HH:mm}-{practitionerOverlap.Time.To:HH:mm}) "
                 + $"that overlaps the requested time.");
-    }
-}
+  

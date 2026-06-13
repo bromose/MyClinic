@@ -1,20 +1,20 @@
-# Guide: Flyt IoC ud i lagene med extension metoder (.NET 10)
+# Guide: Move IoC into the layers with extension methods (.NET 10)
 
-> Målgruppe: 1. års datamatikerstuderende
-> Projekt: `MyClinic`
-> Forudsætninger: Du har et kørende clean architecture–projekt, hvor al DI-opsætning står i `Program.cs`.
+> Audience: first-year computer science students
+> Project: `MyClinic`
+> Prerequisites: You have a working clean architecture project where all DI setup lives in `Program.cs`.
 
 ---
 
-## 1. Hvorfor gør vi det her?
+## 1. Why are we doing this?
 
-When `Program.cs` bliver en lang liste af `AddScoped<...>`-kald, så bryder vi **Single Responsibility Principle (SRP)**: composition root'en ved pludselig alt om implementeringsdetaljerne i hvert lag. Det giver tre problemer:
+When `Program.cs` becomes a long list of `AddScoped<...>` calls, we break the **Single Responsibility Principle (SRP)**: the composition root suddenly knows everything about the implementation details of every layer. That causes three problems:
 
-1. **Tæt kobling.** `Program.cs` (API-laget) importerer typer fra `Infrastructure.Persistence`, `Infrastructure.Repositories`, `UseCases.Consultations` osv. Enhver intern ændring i et lag ryger helt op i composition root.
-2. **Genbrug er svært.** When vi senere tilføjer `MyClinic.Console`, skal vi kopiere registreringerne. Det strider mod DRY.
-3. **Test-setup bliver rodet.** Integrationstests skal også opsætte DI. Hvis logikken kun findes i `Program.cs`, må vi duplikere.
+1. **Tight coupling.** `Program.cs` (the API layer) imports types from `Infrastructure.Persistence`, `Infrastructure.Repositories`, `UseCases.Consultations` and so on. Any internal change in a layer ripples all the way up to the composition root.
+2. **Reuse is hard.** When we later add `MyClinic.Console`, we have to copy the registrations. That violates DRY.
+3. **Test setup gets messy.** Integration tests also need to set up DI. If the logic only exists in `Program.cs`, we have to duplicate it.
 
-**Løsning:** Hvert lag stiller sin *egen* `IServiceCollection`-extension metode til rådighed. Composition root'en skriver så bare tre linjer:
+**Solution:** Each layer provides its *own* `IServiceCollection` extension method. The composition root then writes just three lines:
 
 ```csharp
 builder.Services.AddDomain();
@@ -22,13 +22,13 @@ builder.Services.AddUseCases();
 builder.Services.AddInfrastructure(builder.Configuration);
 ```
 
-Det er **SOLID** og **clean architecture** i praksis: hvert lag ejer sin egen afhængighedsopsætning.
+That is **SOLID** and **clean architecture** in practice: each layer owns its own dependency setup.
 
 ---
 
-## 2. Udgangspunkt (det vi starter med)
+## 2. Starting point (what we begin with)
 
-I dag ser `src/MyClinic.Api/Program.cs` således ud (uddrag):
+Today `src/MyClinic.Api/Program.cs` looks like this (excerpt):
 
 ```csharp
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -52,43 +52,43 @@ builder.Services.AddScoped<IPatientQueries, PatientQueriesImpl>();
 builder.Services.AddScoped<IPractitionerQueries, PractitionerQueriesImpl>();
 ```
 
-Læg mærke til at `Program.cs` kender til mindst 11 konkrete typer fra Infrastructure og UseCases. Det vil vi lave om.
+Notice that `Program.cs` knows at least 11 concrete types from Infrastructure and UseCases. That is what we are going to change.
 
 ---
 
-## 3. Mønstret: `IServiceCollection`-extension per lag
+## 3. The pattern: an `IServiceCollection` extension per layer
 
-I .NET 10 er den idiomatiske måde at registrere DI på stadig extension metoder på `IServiceCollection`. Mønstret er:
+In .NET 10 the idiomatic way to register DI is still extension methods on `IServiceCollection`. The pattern is:
 
 ```csharp
-namespace Microsoft.Extensions.DependencyInjection; // <-- bevidst valg
+namespace Microsoft.Extensions.DependencyInjection; // <-- deliberate choice
 
-public static class <LagName>ServiceCollectionExtensions
+public static class <LayerName>ServiceCollectionExtensions
 {
-    public static IServiceCollection Add<LagName>(
+    public static IServiceCollection Add<LayerName>(
         this IServiceCollection services,
-        IConfiguration configuration)   // kun hvis laget behøver config
+        IConfiguration configuration)   // only if the layer needs config
     {
-        // registreringer
-        return services; // gør fluent-chaining muligt
+        // registrations
+        return services; // enables fluent chaining
     }
 }
 ```
 
-### Hvorfor placerer vi klassen i namespace `Microsoft.Extensions.DependencyInjection`?
-Fordi `Program.cs` allerede har `using Microsoft.Extensions.DependencyInjection;` implicit (via `ImplicitUsings`). Extension metoden bliver dermed synlig **uden** at `Program.cs` behøver et ekstra `using`. Det er konventionen Microsoft selv bruger (fx `AddDbContext`, `AddControllers`).
+### Why do we place the class in the `Microsoft.Extensions.DependencyInjection` namespace?
+Because `Program.cs` already has `using Microsoft.Extensions.DependencyInjection;` implicitly (via `ImplicitUsings`). The extension method thus becomes visible **without** `Program.cs` needing an extra `using`. This is the convention Microsoft itself uses (e.g. `AddDbContext`, `AddControllers`).
 
-### Nye .NET 10-features vi bruger
-- **File-scoped namespaces** (`namespace X;`) — mindre indrykning.
-- **Primary constructors** — ikke relevant her, men værd at nævne i undervisningen.
-- **`TimeProvider`** kan registreres her, hvis use cases har brug for tid (fx `services.AddSingleton(TimeProvider.System);`).
-- **Keyed services** (`AddKeyedScoped`) — brug dem hvis I har flere implementeringer af samme interface.
+### New .NET 10 features we use
+- **File-scoped namespaces** (`namespace X;`) — less indentation.
+- **Primary constructors** — not relevant here, but worth mentioning in teaching.
+- **`TimeProvider`** can be registered here if use cases need access to time (e.g. `services.AddSingleton(TimeProvider.System);`).
+- **Keyed services** (`AddKeyedScoped`) — use them if you have multiple implementations of the same interface.
 
 ---
 
-## 4. Trin 1: Infrastructure-laget
+## 4. Step 1: the Infrastructure layer
 
-Create en ny fil: `src/MyClinic.Infrastructure/DependencyInjection.cs`.
+Create a new file: `src/MyClinic.Infrastructure/DependencyInjection.cs`.
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
@@ -112,24 +112,24 @@ public static class InfrastructureServiceCollectionExtensions
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            // Udvikling/tests — in-memory
+            // Development/tests — in-memory
             services.AddDbContext<AppDbContext>(options =>
                 options.UseInMemoryDatabase("MyClinicDb"));
         }
         else
         {
-            // Produktion — SQL Server
+            // Production — SQL Server
             services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(connectionString));
         }
 
-        // Repositories (Use Case-interfaces → Infrastructure-implementeringer)
+        // Repositories (Use Case interfaces → Infrastructure implementations)
         services.AddScoped<IConsultationRepository, ConsultationRepository>();
         services.AddScoped<ITreatmentTypeRepository, TreatmentTypeRepository>();
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IPractitionerRepository, PractitionerRepository>();
 
-        // Queries (Facade-interfaces → Infrastructure-implementeringer)
+        // Queries (Facade interfaces → Infrastructure implementations)
         services.AddScoped<IConsultationQueries, ConsultationQueriesImpl>();
         services.AddScoped<ITreatmentTypeQueries, TreatmentTypeQueriesImpl>();
         services.AddScoped<IPatientQueries, PatientQueriesImpl>();
@@ -140,16 +140,16 @@ public static class InfrastructureServiceCollectionExtensions
 }
 ```
 
-### Pointer til de studerende
-- **Infrastructure-laget kender til Infrastructure-typer.** Det er fint. Composition root'en skal ikke.
-- **Konfigurationen ligger hos det lag der har brug for den.** Connection string bliver læst her, ikke i `Program.cs`.
-- **`return services;`** giver os *fluent syntax*: `services.AddInfrastructure(cfg).AddUseCases();`
+### Points for the students
+- **The Infrastructure layer knows Infrastructure types.** That is fine. The composition root should not.
+- **Configuration lives with the layer that needs it.** The connection string is read here, not in `Program.cs`.
+- **`return services;`** gives us *fluent syntax*: `services.AddInfrastructure(cfg).AddUseCases();`
 
 ---
 
-## 5. Trin 2: UseCases-laget
+## 5. Step 2: the UseCases layer
 
-Create en ny fil: `src/MyClinic.UseCases/DependencyInjection.cs`.
+Create a new file: `src/MyClinic.UseCases/DependencyInjection.cs`.
 
 ```csharp
 using MyClinic.Facade.UseCases;
@@ -170,15 +170,15 @@ public static class UseCasesServiceCollectionExtensions
 }
 ```
 
-Hvis I senere tilføjer `TimeProvider` eller en logger-abstraktion på use case-niveau, er det her det skal registreres — ikke i `Program.cs`.
+If you later add a `TimeProvider` or a logger abstraction at the use case level, this is where it should be registered — not in `Program.cs`.
 
 ---
 
-## 6. Trin 3: Domain-laget (valgfrit, men godt at vise)
+## 6. Step 3: the Domain layer (optional, but good to show)
 
-Domain-laget har som udgangspunkt *ingen* afhængigheder — det er jo pointen med DDD. Men nogle gange vil I registrere **domæne-services** (fx en `IPriceberegner` eller en `IConsultationPolicy`).
+The Domain layer has *no* dependencies by default — that is the whole point of DDD. But sometimes you will register **domain services** (e.g. an `IPriceCalculator` or an `IConsultationPolicy`).
 
-Create — hvis det bliver aktuelt — `src/MyClinic.Domain/DependencyInjection.cs`:
+Create — if it becomes relevant — `src/MyClinic.Domain/DependencyInjection.cs`:
 
 ```csharp
 namespace Microsoft.Extensions.DependencyInjection;
@@ -187,19 +187,19 @@ public static class DomainServiceCollectionExtensions
 {
     public static IServiceCollection AddDomain(this IServiceCollection services)
     {
-        // services.AddSingleton<IPriceberegner, Priceberegner>();
+        // services.AddSingleton<IPriceCalculator, PriceCalculator>();
         return services;
     }
 }
 ```
 
-Hvis domænet ikke har noget at registrere lige nu — så *lad være med at lave filen*. Tom ceremoni er værre end ingen ceremoni.
+If the domain has nothing to register right now — then *don't create the file*. Empty ceremony is worse than no ceremony.
 
 ---
 
-## 7. Trin 4: Ryd op i `Program.cs`
+## 7. Step 4: clean up `Program.cs`
 
-Efter refaktoreringen ser `src/MyClinic.Api/Program.cs` sådan her ud:
+After the refactoring, `src/MyClinic.Api/Program.cs` looks like this:
 
 ```csharp
 using MyClinic.Infrastructure;
@@ -208,18 +208,18 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Infrastruktur (web/API-specifikt)
+// Infrastructure (web/API-specific)
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
-// Applikationslag — hver extension metode ejer sin egen opsætning
+// Application layers — each extension method owns its own setup
 builder.Services
     .AddUseCases()
     .AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-// Seed testdata
+// Seed test data
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -233,10 +233,10 @@ app.MapControllers();
 app.Run();
 ```
 
-Sammenlign med før: vi er gået fra **~20 linjers DI-opsætning spredt over alle lag** til **tre linjer** der udtrykker intention ("jeg vil have use cases og infrastruktur"). Læsbarheden og vedligeholdet er markant bedre.
+Compare with before: we have gone from **~20 lines of DI setup spread across all layers** to **three lines** that express intent ("I want use cases and infrastructure"). Readability and maintainability are markedly better.
 
-### Vigtige usings der forsvinder
-Du kan fjerne disse `using`-statements fra `Program.cs` — de hører ikke hjemme i composition root'en længere:
+### Important usings that disappear
+You can remove these `using` statements from `Program.cs` — they no longer belong in the composition root:
 - `Microsoft.EntityFrameworkCore`
 - `MyClinic.Facade.Queries`
 - `MyClinic.Facade.UseCases`
@@ -245,13 +245,13 @@ Du kan fjerne disse `using`-statements fra `Program.cs` — de hører ikke hjemm
 - `MyClinic.UseCases`
 - `MyClinic.UseCases.Consultations`
 
-Kun `MyClinic.Infrastructure.Persistence` beholdes, fordi `SeedData` stadig kaldes direkte i composition root'en.
+Only `MyClinic.Infrastructure.Persistence` is kept, because `SeedData` is still called directly in the composition root.
 
 ---
 
-## 8. Bonus: Tilsvarende refaktorering af `MyClinic.Console`
+## 8. Bonus: the equivalent refactoring of `MyClinic.Console`
 
-Nu kan console-projektet genbruge den samme opsætning:
+Now the console project can reuse the same setup:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -264,58 +264,58 @@ builder.Services
     .AddInfrastructure(builder.Configuration);
 
 var host = builder.Build();
-// ... brug host.Services.GetRequiredService<ICreateConsultationUseCase>() osv.
+// ... use host.Services.GetRequiredService<ICreateConsultationUseCase>() etc.
 ```
 
-**Dette er den store gevinst ved refaktoreringen:** Vi har kun ét sted hvor hvert lags DI er beskrevet. Adder vi en ny repository-implementering, er der præcis ét sted der skal opdateres.
+**This is the big win of the refactoring:** There is exactly one place where each layer's DI is described. If we add a new repository implementation, there is exactly one place to update.
 
 ---
 
-## 9. Tjekliste til de studerende
+## 9. Checklist for the students
 
-Gennemgå disse punkter efter I har lavet refaktoreringen:
+Go through these items after you have done the refactoring:
 
-- [ ] Der findes præcis én `DependencyInjection.cs` (eller `<Lag>ServiceCollectionExtensions.cs`) per lag der har noget at registrere.
-- [ ] Alle extension metoder ligger i namespace `Microsoft.Extensions.DependencyInjection`.
-- [ ] Alle metoder returnerer `IServiceCollection` så de kan chaines.
-- [ ] `Program.cs` indeholder ingen `AddScoped<ISomething, SomethingImpl>()`-kald for domæne-/applikationstyper.
-- [ ] `Program.cs` har ingen `using`-statements til `Repositories`, `QueryHandlers` eller `Consultations`-namespaces.
-- [ ] Infrastructure-laget læser selv connection strings fra `IConfiguration`.
-- [ ] Løsningen bygger uden advarsler: `dotnet build`.
-- [ ] API'et starter og Scalar UI virker på `/scalar/v1`.
-
----
-
-## 10. Diskussionsspørgsmål (til hold-diskussion)
-
-1. Hvorfor valgte vi namespace `Microsoft.Extensions.DependencyInjection` frem for fx `MyClinic.Infrastructure`?
-2. Hvad er fordelen ved at returnere `IServiceCollection` fra extension metoder? Hvad taber vi hvis vi returnerer `void`?
-3. Hvor ville I placere registreringen af `IHttpClientFactory`? Argumentér ud fra clean architecture.
-4. Kunne vi have brugt *assembly scanning* (fx Scrutor) i stedet for at liste hver `AddScoped` manuelt? Hvad er trade-off'et for 1.-års kode?
-5. Hvorfor brugte vi `AddScoped` og ikke `AddSingleton` for repositories? (Hint: `DbContext`.)
+- [ ] There is exactly one `DependencyInjection.cs` (or `<Layer>ServiceCollectionExtensions.cs`) per layer that has something to register.
+- [ ] All extension methods live in the `Microsoft.Extensions.DependencyInjection` namespace.
+- [ ] All methods return `IServiceCollection` so they can be chained.
+- [ ] `Program.cs` contains no `AddScoped<ISomething, SomethingImpl>()` calls for domain/application types.
+- [ ] `Program.cs` has no `using` statements for `Repositories`, `QueryHandlers` or `Consultations` namespaces.
+- [ ] The Infrastructure layer reads connection strings from `IConfiguration` itself.
+- [ ] The solution builds without warnings: `dotnet build`.
+- [ ] The API starts and the Scalar UI works at `/scalar/v1`.
 
 ---
 
-## 11. Gåder og faldgruber
+## 10. Discussion questions (for class discussion)
 
-**Faldgrube 1 — Cirkulære projekt-referencer.**
-`Infrastructure` referer til `UseCases` (for interface'et `IConsultationRepository`). Det er OK. Men `UseCases` må **aldrig** referere til `Infrastructure` — det vil bryde dependency-reglen i clean architecture. Tjek `.csproj`-filerne.
-
-**Faldgrube 2 — Double-registration.**
-Hvis I ved en error kalder både `AddUseCases()` i to forskellige filer, bliver den samme registrering kørt to gange. `AddScoped` tillader det (seneste vinder), men det er et tegn på at composition root'en er utydelig. Hold jer til ét sted.
-
-**Faldgrube 3 — Konfiguration i forkert lag.**
-Det er fristende at sende `IConfiguration` ned gennem alle lag. Lad være. Kun composition root'en og Infrastructure bør kende til `IConfiguration`. UseCases/Domain skal tage *stærkt typede* options (`IOptions<T>`) eller simple værdier som parametre.
+1. Why did we choose the namespace `Microsoft.Extensions.DependencyInjection` rather than, say, `MyClinic.Infrastructure`?
+2. What is the advantage of returning `IServiceCollection` from extension methods? What do we lose if we return `void`?
+3. Where would you place the registration of `IHttpClientFactory`? Argue from clean architecture.
+4. Could we have used *assembly scanning* (e.g. Scrutor) instead of listing every `AddScoped` manually? What is the trade-off for first-year code?
+5. Why did we use `AddScoped` and not `AddSingleton` for repositories? (Hint: `DbContext`.)
 
 ---
 
-## 12. Sammenfatning
+## 11. Puzzles and pitfalls
 
-| Før | Efter |
+**Pitfall 1 — Circular project references.**
+`Infrastructure` references `UseCases` (for the interface `IConsultationRepository`). That is OK. But `UseCases` must **never** reference `Infrastructure` — that would break the dependency rule of clean architecture. Check the `.csproj` files.
+
+**Pitfall 2 — Double registration.**
+If you accidentally call `AddUseCases()` in two different files, the same registration runs twice. `AddScoped` allows it (last one wins), but it is a sign that the composition root is unclear. Stick to one place.
+
+**Pitfall 3 — Configuration in the wrong layer.**
+It is tempting to pass `IConfiguration` down through all layers. Don't. Only the composition root and Infrastructure should know about `IConfiguration`. UseCases/Domain should take *strongly typed* options (`IOptions<T>`) or simple values as parameters.
+
+---
+
+## 12. Summary
+
+| Before | After |
 |---|---|
-| ~20 linjers DI i `Program.cs` | 3 linjer i `Program.cs` |
-| API-laget kender til Infrastructure-typer | API-laget kender kun til extension metoden |
-| Konfiguration spredt ud | Konfiguration bor hos det lag der bruger den |
-| Svær at genbruge i Console/tests | Direkte genbrug: samme `AddInfrastructure` overalt |
+| ~20 lines of DI in `Program.cs` | 3 lines in `Program.cs` |
+| The API layer knows Infrastructure types | The API layer only knows the extension method |
+| Configuration spread out | Configuration lives with the layer that uses it |
+| Hard to reuse in Console/tests | Direct reuse: the same `AddInfrastructure` everywhere |
 
-Det er **SOLID i praksis**: hvert lag har ét ansvar — også hvad angår sin egen DI-opsætning.
+This is **SOLID in practice**: each layer has one responsibility — includi

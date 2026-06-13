@@ -7,7 +7,7 @@ public class SeniorDiscount : IDiscountStrategy
 {
     private readonly int _minSeniorAge = 60;
     private readonly double _discountPercentage = 15;
-    public string Name => "Senior-discount";
+    public string Name => "Senior discount";
 
     public CalculatedDiscount Calculate(TimeSlot time, TreatmentType treatmentType, Patient patient)
     {

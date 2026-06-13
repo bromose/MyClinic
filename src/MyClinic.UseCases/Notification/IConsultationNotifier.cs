@@ -3,11 +3,10 @@ using MyClinic.Domain.Entities;
 namespace MyClinic.UseCases.Notification;
 
 /// <summary>
-/// Orkestrator der sender confirmation via *alle* registrerede notifications-channels.
-/// Klienter (use case-impl) injicerer denne i stedet for at injicere
-/// IEnumerable&lt;INotification&gt; direkte — det indkapsler flow-logikken.
+/// Orchestrator that sends a confirmation via *all* registered notification channels.
+/// Clients (use case implementations) inject this instead of injecting
+/// IEnumerable&lt;INotification&gt; directly — it encapsulates the flow logic.
 /// </summary>
 public interface IConsultationNotifier
 {
-    Task NotifyCreatedAsync(Consultation consultation, CancellationToken ct = default);
-}
+    Task NotifyCreatedAsync(Consultation consultation, CancellationToken ct = default

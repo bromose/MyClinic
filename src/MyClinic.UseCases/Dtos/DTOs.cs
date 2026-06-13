@@ -1,6 +1,6 @@
 namespace MyClinic.UseCases.Dtos;
 
-// === Request DTO'er to Use Cases (commands) ===
+// === Request DTOs for Use Cases (commands) ===
 
 public record CreateConsultationRequest(
     DateTime From,
@@ -16,7 +16,7 @@ public record CompleteConsultationRequest(
 public record CancelConsultationRequest(
     Guid ConsultationId);
 
-// === Response DTO'er ===
+// === Response DTOs ===
 
 public record ConsultationDto(
     Guid Id,
@@ -44,7 +44,7 @@ public record PractitionerDto(
     string Name,
     string Specialty);
 
-// === Request DTO'er to Queries ===
+// === Request DTOs for Queries ===
 
 public record GetConsultationRequest(Guid ConsultationId);
 
@@ -57,12 +57,12 @@ public record SearchConsultationsRequest(
 public record MonthlyStatisticsDto(int Year, int Month, int Count, decimal TotalScore);
 
 
-// === Black Friday-simulation (kap. 23 — read-projection) ===
+// === Black Friday simulation (ch. 23 — read projection) ===
 //
-// Det her er en projektion, IKKE en command. Strategy-mønstret from kap. 18
-// genbruges på query-siden for at vise et hypotetisk "hvad nu hvis"-scenarie
-// uden at mutere consultation-aggregaterne (jf. kap. 18 §18.3.5 +
-// kap. 23 §23.3.1).
+// This is a projection, NOT a command. The Strategy pattern from ch. 18
+// is reused on the query side to show a hypothetical "what if" scenario
+// without mutating the consultation aggregates (cf. ch. 18 §18.3.5 +
+// ch. 23 §23.3.1).
 
 public record BlackFridayReportDto(
     int NumberOfBookings,

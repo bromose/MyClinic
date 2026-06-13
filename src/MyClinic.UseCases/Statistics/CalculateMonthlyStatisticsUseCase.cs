@@ -13,10 +13,10 @@ namespace MyClinic.UseCases.Statistics
 
         public async Task<MonthlyStatisticsDto> Execute(int year, int month)
         {
-            // Get rådata med async (I/O-bound)
+            // Fetch raw data with async (I/O-bound)
             var consultations = await _reader.GetForMonthAsync(year, month);
 
-            // Calculate parallelt (CPU-bound)
+            // Calculate in parallel (CPU-bound)
             var totalScore = await Task.Run(() =>
             {
                 decimal total = 0;
@@ -44,5 +44,4 @@ namespace MyClinic.UseCases.Statistics
              /* ... */
              return 1;
         }
-    }
-}
+  

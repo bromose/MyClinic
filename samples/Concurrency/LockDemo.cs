@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 var counter = 0;
-var laas = new Lock();
+var counterLock = new Lock();
 var tasks = new Task[100];
 
 for (var i = 0; i < tasks.Length; i++)
@@ -12,7 +12,7 @@ for (var i = 0; i < tasks.Length; i++)
     {
         for (var j = 0; j < 1000; j++)
         {
-            lock (laas)
+            lock (counterLock)
             {
                 counter++;
             }
@@ -21,4 +21,4 @@ for (var i = 0; i < tasks.Length; i++)
 }
 
 await Task.WhenAll(tasks);
-Console.WriteLine($"Synkroniseret result: {counter}");
+Console.WriteLine($"Synchronized result: 

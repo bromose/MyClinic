@@ -5,7 +5,7 @@ namespace MyClinic.Api.Controllers;
 
 /// <summary>
 /// MasterData: treatmentTypes, patients, practitioners.
-/// Bruges to at slå ID'er op to brug i CreateConsultation.
+/// Used to look up IDs for use in CreateConsultation.
 /// </summary>
 [ApiController]
 [Route("api/masterData")]

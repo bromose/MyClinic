@@ -15,7 +15,7 @@ namespace MyClinic.Domain.ValueObjects
         public CprNumber(string cpr)
         {
             if (string.IsNullOrWhiteSpace(cpr) || cpr.Length != 11)
-                throw new ArgumentException("Invalidt CPR-nummer");
+                throw new ArgumentException("Invalid CPR number");
 
             CprNumberAsString = cpr;
 
@@ -26,7 +26,7 @@ namespace MyClinic.Domain.ValueObjects
 
             var yearFourDigits = 0;
 
-            // Logik for at bestemme århundrede ud from det 7. ciffer
+            // Logic for determining the century from the 7th digit
             switch (checkDigit)
             {
                 case 0:
@@ -56,7 +56,7 @@ namespace MyClinic.Domain.ValueObjects
             var nu = DateTime.Today;
             var age = nu.Year - BirthDate.Year;
 
-            // Hvis fødselsdagen ikke er nået endnu i year, trækkes ét year from
+            // If the birthday has not yet occurred this year, subtract one year
             if (BirthDate > DateOnly.FromDateTime(nu.AddYears(-age)))
                 age--;
 

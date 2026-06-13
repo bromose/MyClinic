@@ -2,18 +2,18 @@ namespace BusinessLogic;
 
 public class CalculatePriceService
 {
-    private readonly ICalculateDiscountService _beregnDiscountService;
+    private readonly ICalculateDiscountService _discountService;
 
-    public CalculatePriceService(ICalculateDiscountService beregnDiscountService)
+    public CalculatePriceService(ICalculateDiscountService discountService)
     {
-        // Afhængigheden injiceres, så servicen kan testes med en mock i stedet for den rigtige discount service.
-        _beregnDiscountService = beregnDiscountService;
+        // The dependency is injected so the service can be tested with a mock instead of the real discount service.
+        _discountService = discountService;
     }
     public double CalculatePriceWithDiscount(double price)
     {
-        // Discountten hentes from afhængigheden. I testen bestemmer mocken denne value.
-        var discountProcent = _beregnDiscountService.CalculateDiscountProcent(price);
-        var priceWithDiscount = price * (1 - discountProcent / 100);
+        // The discount comes from the dependency. In the test, the mock controls this value.
+        var discountPercent = _discountService.CalculateDiscountPercent(price);
+        var priceWithDiscount = price * (1 - discountPercent / 100);
         return priceWithDiscount;
     }
 }

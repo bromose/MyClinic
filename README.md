@@ -1,166 +1,168 @@
-# MyClinic — reference-implementation til *Software der holder*
+# MyClinic — reference implementation for *Software That Lasts*
 
-Et klinik-bookingsystem bygget med Clean Architecture, DDD, CQS og Composition Root-mønstret (`internal sealed` use case-impl + public kontrakt + DI-extension) i C# 13 / .NET 10. **MyClinic er det gennemgående eksempel i lærebogen *Software der holder — Professionel C#-udvikling med Clean Architecture, DDD og parallelisme*** (Bromose Publishing, 2026, ISBN 978-87-976951-1-1).
+> This is the English-identifier mirror of the Danish reference repository (github.com/bromose/MinKlinik) for the book *Software That Lasts*. The two repositories are functionally equivalent and follow the same chapter-branch convention.
 
-Bogen forklarer *hvorfor* — denne kode viser *hvordan*. Repo'et har udvalgte **branches** der markerer *start-tilstanden* for et kapitel, plus `main` med den komplette løsning.
+A clinic booking system built with Clean Architecture, DDD, CQS and the Composition Root pattern (`internal sealed` use case implementation + public contract + DI extension) in C# 13 / .NET 10. **MyClinic is the running example in the textbook *Software That Lasts — Professional C# Development with Clean Architecture, DDD and Parallelism*** (Bromose Publishing, 2026, ISBN 978-87-976951-1-1).
 
-## Hvordan bruger du repo'et?
+The book explains *why* — this code shows *how*. The repo has selected **branches** that mark the *starting state* of a chapter, plus `main` with the complete solution.
+
+## How do you use the repo?
 
 ```bash
 git clone https://github.com/bromose/myclinic.git
 cd myclinic
 
-# Se den færdige kodebase (alle 25 kapitler implementeret)
+# See the finished codebase (all 25 chapters implemented)
 git checkout main
 
-# Eller hop til en bestemt kapitel-startilstand
-git checkout ch-03    # tilstand ved start af kap. 3 = efter kap. 2
-git checkout ch-13    # tilstand ved start af kap. 13 = efter kap. 12
-git checkout ch-22    # tilstand ved start af kap. 22 = efter kap. 21
+# Or jump to the starting state of a specific chapter
+git checkout ch-03    # state at the start of ch. 3 = after ch. 2
+git checkout ch-13    # state at the start of ch. 13 = after ch. 12
+git checkout ch-22    # state at the start of ch. 22 = after ch. 21
 
-# Kør build og tests
+# Build and run the tests
 dotnet build
 dotnet test
 
-# Kør én af host-applikationerne
+# Run one of the host applications
 dotnet run --project src/MyClinic.Console
 dotnet run --project src/MyClinic.Api
 dotnet run --project src/MyClinic.Blazor
 ```
 
-> **Læs bogen først.** Repo'et er en *reference-implementation*, ikke en tutorial. Bogens kapitler introducerer koncepterne trin for trin; her ser du resultatet samlet. Hvis du ikke har bogen, så start på `leanpub.com/software-der-holder`.
+> **Read the book first.** The repo is a *reference implementation*, not a tutorial. The book's chapters introduce the concepts step by step; here you see the end result assembled. If you don't have the book, start at `leanpub.com/software-der-holder`.
 
-## Branch-konvention
+## Branch convention
 
-Repo'et har 9 branches. Hver ch-branch markerer **tilstanden ved start af det kapitel** = færdig tilstand efter foregående kapitel.
+The repo has 9 branches. Each ch-branch marks **the state at the start of that chapter** = the finished state after the preceding chapter.
 
-| Branch  | Tilstand | Svarer til "efter kapitel" |
-|---------|----------|----------------------------|
-| `ch-01` | Tom baseline før kap. 1 | — (start) |
-| `ch-02` | Efter kap. 1 | 1 |
-| `ch-03` | Efter kap. 2 (SRP/OCP/LSP/ISP) | 2 |
-| `ch-13` | Efter kap. 12 (Domain + UseCases + EF Core 10) | 3-12 |
-| `ch-17` | Efter kap. 16 (LINQ + Web + Forms) | 13-16 |
-| `ch-22` | Efter kap. 21 (Strategy + parallelisme + async) | 17-21 |
-| `ch-23` | Efter kap. 22 (Tasks og Parallel CPU-bound) | 22 |
-| `ch-24` | Efter kap. 23 (Parallel Strategy-integration) | 23 |
-| `main`  | Den komplette løsning (efter kap. 25) | 24-25 |
+| Branch  | State | Corresponds to "after chapter" |
+|---------|-------|--------------------------------|
+| `ch-01` | Empty baseline before ch. 1 | — (start) |
+| `ch-02` | After ch. 1 | 1 |
+| `ch-03` | After ch. 2 (SRP/OCP/LSP/ISP) | 2 |
+| `ch-13` | After ch. 12 (Domain + UseCases + EF Core 10) | 3-12 |
+| `ch-17` | After ch. 16 (LINQ + Web + Forms) | 13-16 |
+| `ch-22` | After ch. 21 (Strategy + parallelism + async) | 17-21 |
+| `ch-23` | After ch. 22 (Tasks and Parallel CPU-bound) | 22 |
+| `ch-24` | After ch. 23 (Parallel Strategy integration) | 23 |
+| `main`  | The complete solution (after ch. 25) | 24-25 |
 
-**Pragmatisk regel:** Hvis du vil se koden *efter* kapitel N, find første ch-branch med nummer > N (eller `main`).
+**Rule of thumb:** If you want to see the code *after* chapter N, find the first ch-branch with a number > N (or `main`).
 
-## Afvigelseslog (bog vs kode)
+## Deviation log (book vs code)
 
-- Infrastructure bruger `AppDbContext` i `src/MyClinic.Infrastructure/Persistence/AppDbContext.cs`.
-- EF Core value object dokumentation ligger i `docs/EF-Core-ValueObject-strategies.md`.
-- Kapitel 14 static HTML/CSS eksempel ligger i `docs/examples/`.
-- Concurrency/parallelisme/algoritme-examples ligger i `samples/`.
+- Infrastructure uses `AppDbContext` in `src/MyClinic.Infrastructure/Persistence/AppDbContext.cs`.
+- EF Core value object documentation lives in `docs/EF-Core-ValueObject-strategies.md`.
+- The chapter 14 static HTML/CSS example lives in `docs/examples/`.
+- Concurrency/parallelism/algorithm examples live in `samples/`.
 
-## Licens
+## License
 
-Koden i dette repository er udgivet under **MIT License** (se `LICENSE`). Det betyder at du frit kan klone, modificere, bruge og distribuere koden — også i kommercielle produkter — så længe copyright-noten bevares.
+The code in this repository is released under the **MIT License** (see `LICENSE`). That means you are free to clone, modify, use and distribute the code — including in commercial products — as long as the copyright notice is preserved.
 
-> **Bemærk:** MIT-licensen gælder *kun koden i dette repository*. Lærebogen *Software der holder* (manuskript, kapitler, øvelser, bilag) er separat copyright © 2026 Kaj Bromose, alle rettigheder forbeholdes, og udgives via Bromose Publishing på LeanPub. Køb af bogen er ikke en forudsætning for at bruge koden.
+> **Note:** The MIT license covers *only the code in this repository*. The textbook *Software That Lasts* (manuscript, chapters, exercises, appendices) is separately copyrighted © 2026 Kaj Bromose, all rights reserved, and is published via Bromose Publishing on LeanPub. Buying the book is not a prerequisite for using the code.
 
 ## Architecture
 
 ```
 MyClinic/
 ├── src/
-│   ├── MyClinic.Domain/            # Entities, Value Objects — INGEN afhængigheder
+│   ├── MyClinic.Domain/            # Entities, Value Objects — NO dependencies
 │   │   ├── AggregateRoot.cs         #   Base classes: Entity → AggregateRoot
 │   │   ├── Entities/
-│   │   │   ├── Consultation.cs      #   Aggregate Root — factory-metode Create()
+│   │   │   ├── Consultation.cs      #   Aggregate Root — factory method Create()
 │   │   │   ├── Patient.cs           #   Aggregate Root
 │   │   │   ├── Practitioner.cs         #   Aggregate Root
 │   │   │   └── TreatmentType.cs   #   Aggregate Root
 │   │   ├── ValueObjects/
-│   │   │   └── TimeSlot.cs      #   Value Object (record) — IKKE aggregate root
+│   │   │   └── TimeSlot.cs      #   Value Object (record) — NOT an aggregate root
 │   │   ├── Enums/
-│   │   │   └── ConsultationStatus.cs  # Enum — IKKE aggregate root
+│   │   │   └── ConsultationStatus.cs  # Enum — NOT an aggregate root
 │   │   └── Exceptions/
 │   │       ├── DomainException.cs
 │   │       └── NotFoundException.cs
 │   │
-│   ├── MyClinic.Facade/            # Kun interfaces + DTO'er — INGEN implementering
-│   ├── MyClinic.UseCases/          # Use Case-klasser + Repository-interfaces
+│   ├── MyClinic.Facade/            # Interfaces + DTOs only — NO implementation
+│   ├── MyClinic.UseCases/          # Use Case classes + Repository interfaces
 │   ├── MyClinic.Infrastructure/    # EF Core, Repositories, Query Handlers, SeedData
 │   ├── MyClinic.Api/               # ASP.NET Web API + Scalar
-│   ├── MyClinic.Blazor/            # Blazor frontend (Interactive Server; Weather bruger StreamRendering)
-│   └── MyClinic.Console/           # Konsol-app (menu-drevet) — alternativ til API
+│   ├── MyClinic.Blazor/            # Blazor frontend (Interactive Server; Weather uses StreamRendering)
+│   └── MyClinic.Console/           # Console app (menu-driven) — alternative to the API
 │
 └── tests/
-    ├── MyClinic.Domain.Tests/      # Unit tests uden mocks
-    └── MyClinic.UseCases.Tests/    # Unit tests med Moq
+    ├── MyClinic.Domain.Tests/      # Unit tests without mocks
+    └── MyClinic.UseCases.Tests/    # Unit tests with Moq
 ```
 
-## Aggregate Roots — Sådan identificerer du dem
+## Aggregate Roots — how to identify them
 
-En Aggregate Root er en entity der opfylder alle fire kriterier:
+An Aggregate Root is an entity that satisfies all four criteria:
 
-| Kriterium | Spørgsmål at stille | Eksempel: Patient |
-|-----------|---------------------|-------------------|
-| **1. Egen livscyklus** | Kan den oprettes og slettes uafhængigt af andre? | Ja — patienten eksisterer uafhængigt af consultations |
-| **2. Transaktionsgrænse** | Ændres dens data som én samlet enhed? | Ja — name og CPR ændres uafhængigt af alt andet |
-| **3. Eget repository** | Getes den direkte fra databasen via sit eget repository? | Ja — `IPatientRepository` |
-| **4. Refereres via ID** | Holder andre aggregater kun en Guid-reference, IKKE en objektreference? | Ja — Consultation har `Guid PatientId`, ikke `Patient Patient` |
+| Criterion | Question to ask | Example: Patient |
+|-----------|-----------------|------------------|
+| **1. Own lifecycle** | Can it be created and deleted independently of others? | Yes — the patient exists independently of consultations |
+| **2. Transaction boundary** | Is its data changed as one cohesive unit? | Yes — name and CPR change independently of everything else |
+| **3. Own repository** | Is it fetched directly from the database via its own repository? | Yes — `IPatientRepository` |
+| **4. Referenced by ID** | Do other aggregates hold only a Guid reference, NOT an object reference? | Yes — Consultation has `Guid PatientId`, not `Patient Patient` |
 
-### Aggregate Roots i MyClinic
+### Aggregate Roots in MyClinic
 
-| Aggregate Root | Ejer (Value Objects) | Refererer til (andre AR via FK) |
-|----------------|----------------------|---------------------------------|
-| **Consultation** | TimeSlot | Patient, Practitioner, TreatmentType (via `Guid`, ikke objektref) |
+| Aggregate Root | Owns (Value Objects) | References (other ARs via FK) |
+|----------------|----------------------|-------------------------------|
+| **Consultation** | TimeSlot | Patient, Practitioner, TreatmentType (via `Guid`, not object reference) |
 | **Patient** | — | — |
 | **Practitioner** | — | — |
 | **TreatmentType** | — | — |
 
-### Hvad er IKKE en Aggregate Root?
+### What is NOT an Aggregate Root?
 
-| Type | Hvorfor ikke? |
-|------|---------------|
-| `TimeSlot` | Value Object — ingen egen identitet, eksisterer kun som del af Consultation |
-| `ConsultationStatus` | Enum — en simpel value, ikke en entity |
-| `DomainException` | Exception — ikke en entity; ligger i `MyClinic.Domain/Exceptions` |
+| Type | Why not? |
+|------|----------|
+| `TimeSlot` | Value Object — no identity of its own, exists only as part of a Consultation |
+| `ConsultationStatus` | Enum — a simple value, not an entity |
+| `DomainException` | Exception — not an entity; lives in `MyClinic.Domain/Exceptions` |
 
-### Klassehierarki i koden
+### Class hierarchy in the code
 
 ```
-Entity (abstract)              ← Har Id, Equals/GetHashCode baseret på identitet
-  └── AggregateRoot (abstract) ← Markør: "dette er en transaktionsgrænse"
+Entity (abstract)              ← Has Id, Equals/GetHashCode based on identity
+  └── AggregateRoot (abstract) ← Marker: "this is a transaction boundary"
         ├── Consultation
         ├── Patient
         ├── Practitioner
         └── TreatmentType
 ```
 
-`Entity` og `AggregateRoot` er defineret i `MyClinic.Domain/AggregateRoot.cs`.
+`Entity` and `AggregateRoot` are defined in `MyClinic.Domain/AggregateRoot.cs`.
 
-### Synlighedsregel
+### Visibility rule
 
-| Type | Synlighed | Begrundelse |
-|------|-----------|-------------|
-| Aggregate Root | `public` | Indgangen til aggregatet — skal tilgås af Use Cases og Infrastructure |
-| Non-root Entity | `internal` | Lever inden i et aggregat — tilgås kun via Aggregate Root'en |
-| Value Object | `public` | Immutable value — kan trygt deles (f.eks. TimeSlot i DTO-mapping) |
+| Type | Visibility | Rationale |
+|------|------------|-----------|
+| Aggregate Root | `public` | The entry point of the aggregate — must be accessible to Use Cases and Infrastructure |
+| Non-root Entity | `internal` | Lives inside an aggregate — accessed only via the Aggregate Root |
+| Value Object | `public` | Immutable value — can safely be shared (e.g. TimeSlot in DTO mapping) |
 
-MyClinic har ingen non-root entities, men reglen er vigtig i større domæner. Eksempel: Hvis `Consultation` havde en `ConsultationLinje`-entity, ville den være `internal` — omverdenen ville aldrig oprette eller hente den direkte, kun via `Consultation`.
+MyClinic has no non-root entities, but the rule matters in larger domains. Example: If `Consultation` had a `ConsultationLine` entity, it would be `internal` — the outside world would never create or fetch it directly, only via `Consultation`.
 
 ## Dependency Rule
 
-| Lag             | Må referere til            | Må IKKE referere til   |
+| Layer           | May reference             | Must NOT reference     |
 |-----------------|---------------------------|------------------------|
-| Domain          | Intet                     | Alt andet              |
-| Facade          | Intet                     | Alt andet              |
+| Domain          | Nothing                   | Everything else        |
+| Facade          | Nothing                   | Everything else        |
 | Use Case        | Domain, Facade            | Infrastructure         |
 | Infrastructure  | Facade, Use Case, Domain  | –                      |
-| Api             | Facade, Infrastructure    | Domain (kun via DI)    |
+| Api             | Facade, Infrastructure    | Domain (only via DI)   |
 
-## Designbeslutning: Factory-metode for overlap-validering
+## Design decision: factory method for overlap validation
 
-Booking-overlap er en **generel forretningsregel** — den gælder uanset hvilken use case
-der opretter en consultation. Derfor håndhæves den i domænet, ikke i Use Case-laget.
+Booking overlap is a **general business rule** — it applies regardless of which use case
+creates a consultation. That is why it is enforced in the domain, not in the Use Case layer.
 
-`Consultation.Create()` er en **static factory-metode** der er den eneste måde at
-oprette en consultation på (constructoren er privat):
+`Consultation.Create()` is a **static factory method** and the only way to
+create a consultation (the constructor is private):
 
 ```csharp
 var consultation = Consultation.Create(
@@ -168,36 +170,36 @@ var consultation = Consultation.Create(
     eksisterendeForPatient, existingForPractitioner);
 ```
 
-## Forudsætninger
+## Prerequisites
 
 - .NET 10 SDK
-- (Valgfrit) SQL Server 2025 / Azure SQL for `ToJson()` med `json` datatype
+- (Optional) SQL Server 2025 / Azure SQL for `ToJson()` with the `json` data type
 
-## Kør projektet
+## Run the project
 
-**Blazor (default startup i `MyClinic.slnx`):**
+**Blazor (default startup in `MyClinic.slnx`):**
 
 ```bash
 dotnet run --project src/MyClinic.Blazor/MyClinic.Blazor.csproj
 ```
 
-Frontend routes: `/`, `/masterData`, `/consultations`, `/create-consultation`, `/complete-consultation`, `/cancel-consultation`, `/counter`, `/weather`, `/not-found`, `/Error` (fejlside).
+Frontend routes: `/`, `/masterData`, `/consultations`, `/create-consultation`, `/complete-consultation`, `/cancel-consultation`, `/counter`, `/weather`, `/not-found`, `/Error` (error page).
 
 ### Blazor Interactive Server (.NET 10)
 
-**MasterData, consultations og consultation-handlinger** (`MasterData`, `Consultations`, `CreateConsultation`, `CompleteConsultation`, `CancelConsultation`) bruger **Interactive Server uden prerender**:
+**MasterData, consultations and consultation actions** (`MasterData`, `Consultations`, `CreateConsultation`, `CompleteConsultation`, `CancelConsultation`) use **Interactive Server without prerendering**:
 
 ```razor
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 ```
 
-Det undgår typiske problemer med scoped services og datahentning under prerender.
+This avoids the typical problems with scoped services and data fetching during prerendering.
 
-**`Home`** og **`Counter`** bruger den korte form `@rendermode InteractiveServer` (samme render mode-familie, men uden eksplicit `prerender: false` i koden).
+**`Home`** and **`Counter`** use the short form `@rendermode InteractiveServer` (same render mode family, but without an explicit `prerender: false` in the code).
 
-**`Weather`** (`/weather`) bruger **`[StreamRendering]`** — ikke Interactive Server.
+**`Weather`** (`/weather`) uses **`[StreamRendering]`** — not Interactive Server.
 
-Listr der hentes i `OnInitializedAsync` på data-siderne ovenfor er markeret med **`[PersistentState]`** og tildeles med null-coalescing assignment (`??=`), så navngivning matcher domænet og hydration kan genbruge persisted state hvor det understøttes:
+Lists fetched in `OnInitializedAsync` on the data pages above are marked with **`[PersistentState]`** and assigned with the null-coalescing assignment operator (`??=`), so naming matches the domain and hydration can reuse persisted state where supported:
 
 ```razor
 [PersistentState]
@@ -210,29 +212,29 @@ protected override async Task OnInitializedAsync()
 }
 ```
 
-**Namegivning:** Brug PascalCase på properties (som MasterData). Siden `Consultations.razor` kan ikke have en property der hedder `Consultations` (samme name som den genererede komponentklasse → CS0542); der bruges f.eks. `TheConsultations`.
+**Naming:** Use PascalCase for properties (as in MasterData). The page `Consultations.razor` cannot have a property named `Consultations` (same name as the generated component class → CS0542); use e.g. `TheConsultations` instead.
 
-### Infrastruktur-note
+### Infrastructure note
 
-`AddInfrastructure` findes i to varianter i `DependencyInjection.cs`. Blazor- og Api-værter kalder typisk `AddInfrastructure(builder.Configuration)` i `Program.cs`.
+`AddInfrastructure` exists in two variants in `DependencyInjection.cs`. The Blazor and Api hosts typically call `AddInfrastructure(builder.Configuration)` in `Program.cs`.
 
-1. **`AddInfrastructure(IConfiguration)`** — læser `ConnectionStrings:MyClinicDb`. Er strengen sat, delegeres til variant (2) med `UseSqlServer` (så EF debug-logging som nedenfor gælder). Er strengen tom, registreres SQLite in-memory med en åben `SqliteConnection` som singleton og `AddDbContext<AppDbContext>((serviceProvider, options) => options.UseSqlite(...))` — **uden** `LogTo` / `EnableSensitiveDataLogging` / `EnableDetailedErrors`.
+1. **`AddInfrastructure(IConfiguration)`** — reads `ConnectionStrings:MyClinicDb`. If the string is set, it delegates to variant (2) with `UseSqlServer` (so the EF debug logging described below applies). If the string is empty, SQLite in-memory is registered with an open `SqliteConnection` as a singleton and `AddDbContext<AppDbContext>((serviceProvider, options) => options.UseSqlite(...))` — **without** `LogTo` / `EnableSensitiveDataLogging` / `EnableDetailedErrors`.
 
-2. **`AddInfrastructure(Action<DbContextOptionsBuilder> configureDb)`** — `AddDbContext<AppDbContext>(options => { ... })` hvor der **først** sættes `LogTo(Console.WriteLine)`, `EnableSensitiveDataLogging()` og `EnableDetailedErrors()`, og **derefter** kaldes `configureDb(options)` (fx `UseSqlServer` fra variant 1 eller `UseSqlServer` fra Console-appens `Program.cs`).
+2. **`AddInfrastructure(Action<DbContextOptionsBuilder> configureDb)`** — `AddDbContext<AppDbContext>(options => { ... })` which **first** sets `LogTo(Console.WriteLine)`, `EnableSensitiveDataLogging()` and `EnableDetailedErrors()`, and **then** calls `configureDb(options)` (e.g. `UseSqlServer` from variant 1 or `UseSqlServer` from the Console app's `Program.cs`).
 
-### Database: SQLite in-memory (test) og SQL Server (drift)
+### Database: SQLite in-memory (test) and SQL Server (production)
 
-**Test og hurtig demo (Blazor og Api uden konfigureret connection string)**  
-Standard-`appsettings` for Blazor og Api indeholder **ingen** `ConnectionStrings:MyClinicDb`. Så vælger `AddInfrastructure(IConfiguration)` automatisk **SQLite in-memory** (`DataSource=:memory:`). En åben `SqliteConnection` registreres som **singleton**, så alle `AppDbContext`-instanser (på tværs af scopes) deler **samme** in-memory database — ellers ville hver scope få sin egen tomme database.
+**Testing and quick demos (Blazor and Api without a configured connection string)**  
+The default `appsettings` for Blazor and Api contain **no** `ConnectionStrings:MyClinicDb`. In that case `AddInfrastructure(IConfiguration)` automatically chooses **SQLite in-memory** (`DataSource=:memory:`). An open `SqliteConnection` is registered as a **singleton**, so all `AppDbContext` instances (across scopes) share the **same** in-memory database — otherwise every scope would get its own empty database.
 
-Ved opstart kalder både Blazor- og Api-`Program.cs` `SeedData.Initialize(db)`, som først kalder `Database.EnsureCreated()` og derefter fylder masterData, **kun hvis** der ikke allerede findes rækker. Data **overlever ikke** procesgenstart; hvert app-kørsel starter med et nyt in-memory skema (og seed ved tom database). Denne gren har **ikke** den udvidede EF Core console-logging (se infrastruktur-note punkt 1).
+At startup both the Blazor and Api `Program.cs` call `SeedData.Initialize(db)`, which first calls `Database.EnsureCreated()` and then populates master data, **only if** no rows exist already. Data does **not** survive a process restart; each run of the app starts with a fresh in-memory schema (and seeding when the database is empty). This branch does **not** have the extended EF Core console logging (see infrastructure note item 1).
 
-**Drift og lokal udvikling mod SQL Server**  
-Sæt `ConnectionStrings:MyClinicDb` til en gyldig SQL Server-connection string, for eksempel i `appsettings.Development.json` / `appsettings.Production.json`, via **dotnet user-secrets**, eller med miljøvariablen `ConnectionStrings__MyClinicDb` (Azure App Service og lignende bruger ofte sidstnævnte). Derefter bruges `UseSqlServer` gennem variant (2), inklusive `LogTo` og detaljeret EF-logging som i koden i dag — praktisk under udvikling, men i **produktion** bør man normalt styre logning og undgå sensitive SQL-detaljer i logs (et drift- og sikkerhedsspørgsmål frem for noget demoen retter ind for dig).
+**Production and local development against SQL Server**  
+Set `ConnectionStrings:MyClinicDb` to a valid SQL Server connection string, for example in `appsettings.Development.json` / `appsettings.Production.json`, via **dotnet user-secrets**, or with the environment variable `ConnectionStrings__MyClinicDb` (Azure App Service and similar platforms often use the latter). `UseSqlServer` is then used through variant (2), including `LogTo` and detailed EF logging as in the code today — handy during development, but in **production** you should normally control logging and avoid sensitive SQL details in logs (an operations and security concern, not something the demo handles for you).
 
-**Console-appen** følger et andet mønster: den kalder direkte `AddInfrastructure(options => options.UseSqlServer(...))` med en connection string i `Program.cs` — velegnet som reference for »altid SQL Server«, men i rigtig drift bør connection strings komme fra konfiguration eller et hemmelighedslager (fx Key Vault, user secrets), ikke fra kildekode.
+**The Console app** follows a different pattern: it calls `AddInfrastructure(options => options.UseSqlServer(...))` directly with a connection string in `Program.cs` — useful as a reference for "always SQL Server", but in real production connection strings should come from configuration or a secret store (e.g. Key Vault, user secrets), not from source code.
 
-Se også forudsætningerne om valgfri SQL Server for `ToJson()` med `json`-datatype i domænemodellen.
+See also the prerequisites about optional SQL Server for `ToJson()` with the `json` data type in the domain model.
 
 **API:**
 
@@ -240,48 +242,43 @@ Se også forudsætningerne om valgfri SQL Server for `ToJson()` med `json`-datat
 dotnet run --project src/MyClinic.Api/MyClinic.Api.csproj
 ```
 
-Åbn Scalar UI: `https://localhost:7001/scalar/v1`
+Open the Scalar UI: `https://localhost:7001/scalar/v1`
 
-**Console (menu-drevet):**
+**Console (menu-driven):**
 
 ```bash
 dotnet run --project src/MyClinic.Console/MyClinic.Console.csproj
 ```
 
-Menu (numre i konsollen): 1 Show masterData, 2 Show consultations, 3 Create consultation, 4 Complete consultation, 5 Cancel consultation, 0 Complete.
+Menu (numbers in the console): 1 Show masterData, 2 Show consultations, 3 Create consultation, 4 Complete consultation, 5 Cancel consultation, 0 Exit.
 
-**Byg hele løsningen:**
+**Build the entire solution:**
 
 ```bash
 dotnet build MyClinic.slnx
 ```
 
-## Test-workflow i Scalar
+## Test workflow in Scalar
 
-1. `GET /api/masterData/patients` → noter et patient-ID
-2. `GET /api/masterData/practitioners` → noter et practitioner-ID
-3. `GET /api/masterData/treatmenttypes` → noter et treatmentType-ID
-4. `POST /api/consultations` → create booking med ID'erne
-5. `GET /api/consultations` → se bookingen
-6. Prøv at oprette en overlappende booking → se DomainException
+1. `GET /api/masterData/patients` → note a patient ID
+2. `GET /api/masterData/practitioners` → note a practitioner ID
+3. `GET /api/masterData/treatmenttypes` → note a treatmentType ID
+4. `POST /api/consultations` → create a booking with the IDs
+5. `GET /api/consultations` → see the booking
+6. Try creating an overlapping booking → see the DomainException
 
-## Kør tests
+## Run the tests
 
 ```bash
 dotnet test
 ```
 
-## Nøgleprincipper demonstreret
+## Key principles demonstrated
 
-- **Tre hosts**: Blazor (UI), API (HTTP) og Console (menu) deler samme DI, Use Cases og Infrastructure
-- **Blazor**: MasterData/consultation-sider med `InteractiveServerRenderMode(prerender: false)`; `Home`/`Counter` med `InteractiveServer`; liste-DTO'er med `[PersistentState]` og `??=` hvor data hentes i `OnInitializedAsync`
-- **Entity / AggregateRoot base classes**: Eksplicit markering af domæneroller
-- **4 identificerede Aggregate Roots**: Consultation, Patient, Practitioner, TreatmentType
-- **Static factory-metode**: `Consultation.Create()` håndhæver overlap som generel forretningsregel
-- **Value Objects**: `TimeSlot` som `record` — ejet af Consultation, ingen egen livscyklus
-- **CQS**: Commands (Use Cases) returnerer `Task`, Queries returnerer DTO'er
-- **Facade-lag**: Kun interfaces og DTO'er — ingen implementering
-- **EF Core 10**: `ComplexProperty` + `ToJson()` til Value Objects
-- **Repository per Aggregate Root**: `SaveAsync()` = `SaveChangesAsync()` (ingen `Update()`!)
-- **Query Handlers**: `AsNoTracking()` + `.Select()` for performance
-- **Testbarhed**: Domain testes uden mocks, Use Cases testes med Moq
+- **Three hosts**: Blazor (UI), API (HTTP) and Console (menu) share the same DI, Use Cases and Infrastructure
+- **Blazor**: MasterData/consultation pages with `InteractiveServerRenderMode(prerender: false)`; `Home`/`Counter` with `InteractiveServer`; list DTOs with `[PersistentState]` and `??=` where data is fetched in `OnInitializedAsync`
+- **Entity / AggregateRoot base classes**: Explicit marking of domain roles
+- **4 identified Aggregate Roots**: Consultation, Patient, Practitioner, TreatmentType
+- **Static factory method**: `Consultation.Create()` enforces overlap as a general business rule
+- **Value Objects**: `TimeSlot` as a `record` — owned by Consultation, no lifecycle of its own
+- **CQS**: Commands (U

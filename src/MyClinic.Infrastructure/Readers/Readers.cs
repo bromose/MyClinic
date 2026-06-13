@@ -13,8 +13,8 @@ internal sealed class ConsultationReader : IConsultationReader
 
     public async Task<ConsultationDto?> GetAsync(Guid id)
     {
-        // Ingen Include — vi har kun Guid-referencer, ingen navigation properties.
-        // Name-felter hentes via separate lookups eller joins.
+        // No Include — there are only Guid references, no navigation properties.
+        // Name fields are fetched via separate lookups or joins.
         return await _db.Consultations
             .AsNoTracking()
             .Where(k => k.Id == id)

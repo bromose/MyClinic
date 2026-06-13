@@ -4,13 +4,13 @@ using MyClinic.Domain.Notification;
 namespace MyClinic.UseCases.Notification;
 
 /// <summary>
-/// Orkestrator-impl: kalder alle registrerede INotification-channels parallelt.
+/// Orchestrator implementation: calls all registered INotification channels in parallel.
 ///
-/// Eksempel på polymorfi via DI (kap. 1 §1.3.10 + kap. 2 §2.3.3 OCP):
-/// containeren leverer alle INotification-implementationer via
-/// IEnumerable&lt;INotification&gt;. When en ny kanal tilføjes (fx PushNotification
-/// eller PostalMailNotification), registreres den i Composition Root og
-/// inkluderes automatisk — ConsultationNotifier ændres ikke.
+/// Example of polymorphism via DI (ch. 1 §1.3.10 + ch. 2 §2.3.3 OCP):
+/// the container supplies all INotification implementations via
+/// IEnumerable&lt;INotification&gt;. When a new channel is added (e.g. PushNotification
+/// or PostalMailNotification), it is registered in the Composition Root and
+/// included automatically — ConsultationNotifier does not change.
 /// </summary>
 internal sealed class ConsultationNotifier : IConsultationNotifier
 {
@@ -22,5 +22,4 @@ internal sealed class ConsultationNotifier : IConsultationNotifier
     }
 
     public Task NotifyCreatedAsync(Consultation consultation, CancellationToken ct = default)
-        => Task.WhenAll(_channels.Select(n => n.SendConfirmationAsync(consultation, ct)));
-}
+        => Task.WhenAll(_channels.Select(n => n.SendConfirmationAsync(co

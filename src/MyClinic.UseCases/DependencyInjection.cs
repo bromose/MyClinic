@@ -2,13 +2,13 @@ using MyClinic.Domain.Discount;
 using MyClinic.UseCases.Consultations;
 using MyClinic.UseCases.Notification;
 
-// Bevidst placeret i Microsoft-namespace så composition root får extension metoden
-// ind uden at skulle tilføje et ekstra using. Samme konvention som AddControllers,
-// AddDbContext osv.
+// Deliberately placed in the Microsoft namespace so the composition root gets the
+// extension method without having to add an extra using. Same convention as
+// AddControllers, AddDbContext, etc.
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registrerer alle use case-implementeringer (application layer).
+/// Registers all use case implementations (application layer).
 /// </summary>
 public static class UseCasesServiceCollectionExtensions
 {
@@ -18,10 +18,10 @@ public static class UseCasesServiceCollectionExtensions
         services.AddScoped<ICompleteConsultationUseCase, CompleteConsultationUseCase>();
         services.AddScoped<ICancelConsultationUseCase, CancelConsultationUseCase>();
 
-        // Notifications-orkestrator (kap. 1 §1.3.10 + kap. 2 §2.3.3 — polymorfi via DI)
+        // Notification orchestrator (ch. 1 §1.3.10 + ch. 2 §2.3.3 — polymorphism via DI)
         services.AddScoped<IConsultationNotifier, ConsultationNotifier>();
 
-        // Domainservices
+        // Domain services
         services.AddScoped<IDiscountStrategy, StandardDiscount>();
         services.AddScoped<IDiscountStrategy, YouthDiscount>();
         services.AddScoped<IDiscountStrategy, SeniorDiscount>();
@@ -29,5 +29,4 @@ public static class UseCasesServiceCollectionExtensions
         services.AddScoped<ICoPaymentCalculator, CoPaymentCalculator>();
 
         return services;
-    }
-}
+    

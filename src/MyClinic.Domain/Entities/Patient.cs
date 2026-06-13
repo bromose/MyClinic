@@ -5,11 +5,11 @@ namespace MyClinic.Domain.Entities;
 /// <summary>
 /// AGGREGATE ROOT: Patient
 ///
-/// Identificeret som Aggregate Root fordi:
-///   1. Egen livscyklus — patienten eksisterer uafhængigt af sine consultations
-///   2. Transaktionsgrænse — patientdata ændres uafhængigt af consultations
-///   3. Eget repository — IPatientRepository
-///   4. Refereres via FK from Consultation (Consultation ejer IKKE patienten)
+/// Identified as an Aggregate Root because:
+///   1. Own lifecycle — the patient exists independently of its consultations
+///   2. Transaction boundary — patient data changes independently of consultations
+///   3. Own repository — IPatientRepository
+///   4. Referenced via FK from Consultation (Consultation does NOT own the patient)
 /// </summary>
 public class Patient : AggregateRoot
 {
@@ -28,5 +28,3 @@ public class Patient : AggregateRoot
         Id = Guid.NewGuid();
         Name = name;
         CprNumber = cprNumber;
-    }
-}

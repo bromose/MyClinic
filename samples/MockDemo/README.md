@@ -1,94 +1,94 @@
-# Mock-demo med Moq
+# Mock demo with Moq
 
-Dette projekt demonstrerer, hvordan man kan teste en klasse uafhængigt af dens afhængigheder ved hjælp af et mock-objekt.
+This project demonstrates how to test a class independently of its dependencies by using a mock object.
 
-Eksemplet bruger:
+The example uses:
 
-- `BusinessLogic`: kode der skal testes.
-- `BusinessLogic.Test`: unit tests skrevet med xUnit og Moq.
-- `Moq`: et bibliotek til at oprette mock-objekter i C#.
+- `BusinessLogic`: the code under test.
+- `BusinessLogic.Test`: unit tests written with xUnit and Moq.
+- `Moq`: a library for creating mock objects in C#.
 
-## Hvad er et mock?
+## What is a mock?
 
-Et mock er et objekt, som opfører sig som en rigtig afhængighed, men hvor vi selv bestemmer, hvad det skal returnere.
+A mock is an object that behaves like a real dependency, but where you decide what it should return.
 
-Det bruges ofte i unit tests, når vi vil teste én klasse isoleret. I stedet for at bruge en rigtig service, database, fil, API eller tilfældig calculation, laver vi et mock-objekt og styrer dets svar.
+Mocks are often used in unit tests when you want to test a single class in isolation. Instead of using a real service, database, file, API, or random calculation, you create a mock object and control its responses.
 
-Fordelen er, at testen bliver:
+The benefit is that the test becomes:
 
-- mere forudsigelig
-- hurtigere
-- uafhængig af andre klasser
-- nemmere at fejlsøge
+- more predictable
+- faster
+- independent of other classes
+- easier to debug
 
-## Demoens problem
+## The problem in this demo
 
-`CalculatePriceService` beregner en price efter discount:
+`CalculatePriceService` calculates a price after discount:
 
 ```csharp
-var discountProcent = _beregnDiscountService.CalculateDiscountProcent(price);
-var priceWithDiscount = price * (1 - discountProcent / 100);
+var discountPercent = _discountService.CalculateDiscountPercent(price);
+var priceWithDiscount = price * (1 - discountPercent / 100);
 ```
 
-Servicen afhænger af `ICalculateDiscountService`, som beregner discountprocenten.
+The service depends on `ICalculateDiscountService`, which calculates the discount percentage.
 
-Den konkrete `CalculateDiscountService` returnerer en tilfældig discount mellem 0 og 80:
+The concrete `CalculateDiscountService` returns a random discount between 0 and 80:
 
 ```csharp
 return Random.Shared.Next(0, 81);
 ```
 
-Det er et problem i en unit test, fordi testen ikke ved, hvilken discount der kommer tilbage. Hvis discountten er tilfældig, bliver resultatet også tilfældigt.
+That is a problem in a unit test, because the test does not know which discount will come back. If the discount is random, the result is random too.
 
-## Hvorfor bruger vi et interface?
+## Why use an interface?
 
-`CalculatePriceService` modtager sin afhængighed gennem constructoren:
+`CalculatePriceService` receives its dependency through the constructor:
 
 ```csharp
-public CalculatePriceService(ICalculateDiscountService beregnDiscountService)
+public CalculatePriceService(ICalculateDiscountService discountService)
 {
-    _beregnDiscountService = beregnDiscountService;
+    _discountService = discountService;
 }
 ```
 
-Det betyder, at testen kan give servicen en mock-version af `ICalculateDiscountService` i stedet for den rigtige `CalculateDiscountService`.
+This means the test can give the service a mock version of `ICalculateDiscountService` instead of the real `CalculateDiscountService`.
 
-Det kaldes dependency injection.
+This is called dependency injection.
 
-## Testen med Moq
+## The test with Moq
 
-Testen ligger i `BusinessLogic.Test/CalculatePriceServiceTest.cs`.
+The test lives in `BusinessLogic.Test/CalculatePriceServiceTest.cs`.
 
-I testen opretter vi et mock:
-
-```csharp
-var beregnDiscountServiceMock = new Mock<ICalculateDiscountService>();
-```
-
-Derefter bestemmer vi, hvad mocken skal returnere:
+The test creates a mock:
 
 ```csharp
-beregnDiscountServiceMock
-    .Setup(service => service.CalculateDiscountProcent(price))
-    .Returns(discountProcent);
+var discountServiceMock = new Mock<ICalculateDiscountService>();
 ```
 
-Hvis `CalculatePriceService` spørger efter discount for the price `200`, returnerer mocken `25`.
+Then it decides what the mock should return:
 
-Det gør testen deterministisk:
+```csharp
+discountServiceMock
+    .Setup(service => service.CalculateDiscountPercent(price))
+    .Returns(discountPercent);
+```
+
+If `CalculatePriceService` asks for the discount for the price `200`, the mock returns `25`.
+
+That makes the test deterministic:
 
 - price: `200`
 - discount: `25%`
-- forventet price efter discount: `150`
+- expected price after discount: `150`
 
 ## Arrange, Act, Assert
 
-Testen er struktureret efter Arrange, Act og Assert:
+The test is structured using Arrange, Act, and Assert:
 
 ```csharp
 // Arrange
 var price = 200;
-var discountProcent = 25;
+var discountPercent = 25;
 var expected = 150;
 
 // Act
@@ -100,51 +100,51 @@ Assert.Equal(expected, actual);
 
 ### Arrange
 
-Her forbereder vi testen:
+This is where the test is prepared:
 
-- inputdata
-- forventet result
-- mock-objekt
-- den klasse der skal testes
+- input data
+- expected result
+- mock object
+- the class under test
 
 ### Act
 
-Her kalder vi den metode, vi vil teste.
+This is where the method under test is called.
 
 ### Assert
 
-Her kontrollerer vi, at resultatet er korrekt.
+This is where the result is checked for correctness.
 
-Testen verificerer også, at `CalculatePriceService` faktisk kalder the discount service:
+The test also verifies that `CalculatePriceService` actually calls the discount service:
 
 ```csharp
-beregnDiscountServiceMock.Verify(
-    service => service.CalculateDiscountProcent(price),
+discountServiceMock.Verify(
+    service => service.CalculateDiscountPercent(price),
     Times.Once);
 ```
 
-Det betyder: metoden `CalculateDiscountProcent` skal være kaldt præcis én gang.
+This means: the method `CalculateDiscountPercent` must have been called exactly once.
 
-## Hvad viser demoen?
+## What does the demo show?
 
-Demoen viser, at `CalculatePriceService` kan testes uden at bruge den rigtige `CalculateDiscountService`.
+The demo shows that `CalculatePriceService` can be tested without using the real `CalculateDiscountService`.
 
-Det er vigtigt, fordi den rigtige discount service returnerer tilfældige værdier. Ved at mocke the discount service kan testen fokusere på det, den faktisk skal teste:
+That matters because the real discount service returns random values. By mocking the discount service, the test can focus on what it is actually supposed to test:
 
-> Calculateer `CalculatePriceService` the price korrekt, når den får en bestemt discountprocent?
+> Does `CalculatePriceService` calculate the price correctly when given a specific discount percentage?
 
-## Kør testene
+## Run the tests
 
-Kør alle tests fra projektets rodmappe:
+Run all tests from the project root folder:
 
 ```powershell
 dotnet test
 ```
 
-Forventet result er, at testen passerer.
+The expected result is that the test passes.
 
 ## Visual Studio Test Explorer
 
-Testprojektet indeholder også pakkerne `Microsoft.NET.Test.Sdk` og `xunit.runner.visualstudio`.
+The test project also includes the packages `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio`.
 
-De gør det muligt for Visual Studio Test Explorer at finde og køre xUnit-testene direkte fra Visual Studio.
+They allow Visual Studio Test Explorer to discover and run the xUnit tests directly from Visual Studio.

@@ -4,7 +4,7 @@ public record CalculatedDiscount
 {
     public double Amount { get; init; }
 
-    // Parameterløs constructor to EF Core
+    // Parameterless constructor for EF Core
     public CalculatedDiscount()
     {
     }

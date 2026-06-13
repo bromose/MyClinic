@@ -9,9 +9,9 @@ using MyClinic.Infrastructure.Persistence;
 namespace MyClinic.Infrastructure.Readers;
 
 /// <summary>
-/// Sequential reference-implementation af Black Friday-simulation.
-/// Bruges som baseline for benchmark mod den parallelle version
-/// (jf. kap. 23 §23.3.1 + §23.4).
+/// Sequential reference implementation of the Black Friday simulation.
+/// Used as a baseline for benchmarking against the parallel version
+/// (cf. chapter 23 §23.3.1 + §23.4).
 /// </summary>
 public sealed class BlackFridaySimulationSequentialQueryImpl : IBlackFridaySimulationQuery
 {
@@ -28,8 +28,8 @@ public sealed class BlackFridaySimulationSequentialQueryImpl : IBlackFridaySimul
 
     public async Task<BlackFridayReportDto> Execute(DateTime simulatedDate)
     {
-        // Step 1: Batch-load alle planned consultations + relaterede aggregater.
-        // AsNoTracking — vi muterer ingenting, det er en read-projection.
+        // Step 1: Batch load all planned consultations + related aggregates.
+        // AsNoTracking — nothing is mutated, this is a read projection.
         var consultations = await _db.Consultations
             .AsNoTracking()
             .Where(k => k.Status == ConsultationStatus.Planned)
@@ -47,16 +47,16 @@ public sealed class BlackFridaySimulationSequentialQueryImpl : IBlackFridaySimul
             .Where(bt => treatmentTypeIds.Contains(bt.Id))
             .ToDictionaryAsync(bt => bt.Id);
 
-        // Step 2: Sequentialt loop — strategy-kald + DTO-mapping.
+        // Step 2: Sequential loop — strategy call + DTO mapping.
         var rapport = new List<DiscountProjectionDto>(consultations.Count);
         foreach (var k in consultations)
         {
             var patient = patients[k.PatientId];
             var bt = treatmentTypes[k.TreatmentTypeId];
 
-            // Genbrug af domain-strategy på query-siden — ren read-projektion.
-            // Vi bruger simulatedDate som time så Black Friday-reglen
-            // udløses uafhængigt af the consultation's faktiske time.
+            // Reuse of the domain strategy on the query side — a pure read projection.
+            // simulatedDate is used as the time so the Black Friday rule
+            // triggers independently of the consultation's actual time.
             var time = new TimeSlot(simulatedDate, simulatedDate.AddMinutes(15));
             var discount = _blackFridayDiscount.Calculate(time, bt, patient);
 
@@ -69,6 +69,4 @@ public sealed class BlackFridaySimulationSequentialQueryImpl : IBlackFridaySimul
         return new BlackFridayReportDto(
             NumberOfBookings: rapport.Count,
             NumberWithDiscount: rapport.Count(r => r.DiscountAmount > 0),
-            TotalDiscount: rapport.Sum(r => r.DiscountAmount));
-    }
-}
+            TotalDiscount: rapport.Sum(r => r.DiscountAmoun

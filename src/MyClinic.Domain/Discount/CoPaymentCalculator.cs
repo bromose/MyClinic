@@ -23,7 +23,7 @@ public class CoPaymentCalculator : ICoPaymentCalculator
 
         var resultAmount = treatmentType.CoPaymentAmount.Amount - bestDiscount.Amount;
 
-        // Ensure we don't return a negative egenbetaling
+        // Ensure we don't return a negative co-payment
         resultAmount = Math.Max(0, resultAmount);
 
         return new CoPaymentAmount(resultAmount);

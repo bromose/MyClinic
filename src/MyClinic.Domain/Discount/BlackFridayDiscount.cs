@@ -7,7 +7,7 @@ public class BlackFridayDiscount : IDiscountStrategy
 {
     private readonly double _discountPercentage = 20;
 
-    public string Name => "Black Friday-discount";
+    public string Name => "Black Friday discount";
 
     public CalculatedDiscount Calculate(TimeSlot time, TreatmentType treatmentType, Patient patient)
     {
@@ -28,18 +28,18 @@ public class BlackFridayDiscount : IDiscountStrategy
 
     private static int BlackFridayDay(int year)
     {
-        // Start ved 1. november
+        // Start at 1 November
         var november1 = new DateTime(year, 11, 1);
 
-        // Find ud af hvor mange dage der er to den første fredag
-        // DayOfWeek.Friday er 5. 
-        // Vi bruger (7 + mål - start) % 7 formlen for at finde afstanden
+        // Work out how many days until the first Friday
+        // DayOfWeek.Friday is 5.
+        // We use the (7 + target - start) % 7 formula to find the distance
         var daysToFirstFriday = ((int)DayOfWeek.Friday - (int)november1.DayOfWeek + 7) % 7;
 
-        // Den første fredag i måneden
+        // The first Friday of the month
         var firstFriday = 1 + daysToFirstFriday;
 
-        // Black Friday er den fjerde fredag (første fredag + 3 uger)
+        // Black Friday is the fourth Friday (first Friday + 3 weeks)
         return firstFriday + 21;
     }
 }

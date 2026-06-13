@@ -4,28 +4,28 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Web/API-specifikt
+// Web/API-specific
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
-// Applikationslag — hvert lag ejer sin egen DI-opsætning
+// Application layers — each layer owns its own DI setup
 builder.Services
     .AddUseCases()
     .AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-// Seed testdata
+// Seed test data
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     new SeedData().Initialize(db);
 }
 
-// OpenAPI endpoint (genererer /openapi/v1.json)
+// OpenAPI endpoint (generates /openapi/v1.json)
 app.MapOpenApi();
 
-// Scalar UI (tilgængelig på /scalar/v1)
+// Scalar UI (available at /scalar/v1)
 app.MapScalarApiReference();
 
 app.MapControllers();

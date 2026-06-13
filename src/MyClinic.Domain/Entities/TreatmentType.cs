@@ -5,11 +5,11 @@ namespace MyClinic.Domain.Entities;
 
 /// <summary>
 ///     AGGREGATE ROOT: TreatmentType
-///     Identificeret som Aggregate Root fordi:
-///     1. Egen livscyklus — treatmentTypes administreres uafhængigt (masterData)
-///     2. Transaktionsgrænse — ændres uafhængigt af consultations
-///     3. Eget repository — ITreatmentTypeRepository
-///     4. Refereres via FK from Consultation
+///     Identified as an Aggregate Root because:
+///     1. Own lifecycle — treatment types are administered independently (master data)
+///     2. Transaction boundary — changes independently of consultations
+///     3. Own repository — ITreatmentTypeRepository
+///     4. Referenced via FK from Consultation
 /// </summary>
 public class TreatmentType : AggregateRoot
 {
@@ -18,7 +18,7 @@ public class TreatmentType : AggregateRoot
 
     public bool RequiresCoPayment => CoPaymentAmount.Amount > 0;
 
-    // Parameterløs constructor to EF Core
+    // Parameterless constructor for EF Core
     private TreatmentType()
     {
     }
@@ -35,6 +35,4 @@ public class TreatmentType : AggregateRoot
 
     public void UpdateCoPaymentAmount(double amount)
     {
-        CoPaymentAmount = new CoPaymentAmount(amount);
-    }
-}
+        CoPaymentAmount = new CoPaymentAmount(amount

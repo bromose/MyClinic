@@ -1,12 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace BusinessLogic
 {
-    // Interfacet gør det muligt at udskifte den rigtige discount service med et mock i unit tests.
+    // The interface makes it possible to replace the real discount service with a mock in unit tests.
     public interface ICalculateDiscountService
     {
-        public double CalculateDiscountProcent(double price);
+        public double CalculateDiscountPercent(double price);
     }
-}

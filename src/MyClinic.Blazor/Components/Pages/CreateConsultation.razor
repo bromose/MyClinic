@@ -15,7 +15,7 @@
 }
 else if (_indlaeser)
 {
-    <p>Indlaeser masterData...</p>
+    <p>Loading master data...</p>
 }
 else
 {
@@ -25,7 +25,7 @@ else
             <ValidationSummary />
 
             <fieldset>
-                <legend>Ny consultation</legend>
+                <legend>New consultation</legend>
 
                 <div class="mb-3">
                     <label for="fraInput" class="form-label">From</label>
@@ -40,9 +40,9 @@ else
                 </div>
 
                 <div class="mb-3">
-                    <label for="treatmentTypeSelect" class="form-label">TreatmentType</label>
+                    <label for="treatmentTypeSelect" class="form-label">Treatment type</label>
                     <InputSelect id="treatmentTypeSelect" @bind-Value="_model.TreatmentTypeId" class="form-select">
-                        <option value="">Select treatmentType</option>
+                        <option value="">Select treatment type</option>
                         @foreach (var type in TreatmentTypes ?? [])
                         {
                             <option value="@type.Id">@type.Name</option>
@@ -144,4 +144,3 @@ else
             _fejl = ex.Message;
         }
     }
-}

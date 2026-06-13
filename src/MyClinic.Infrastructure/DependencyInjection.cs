@@ -10,20 +10,20 @@ using MyClinic.Infrastructure.Repositories;
 using MyClinic.UseCases;
 using MyClinic.UseCases.Readers;
 
-// Bevidst placeret i Microsoft-namespace så composition root får extension metoden
-// ind uden at skulle tilføje et ekstra using.
+// Deliberately placed in the Microsoft namespace so the composition root gets the
+// extension method without having to add an extra using.
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-///     Registrerer alle infrastruktur-implementeringer: DbContext, repositories og readers.
+///     Registers all infrastructure implementations: DbContext, repositories and readers.
 /// </summary>
 public static class InfrastructureServiceCollectionExtensions
 {
-    // Overload 1: Læs connection string from IConfiguration.
-    // Hvis ingen connection string er konfigureret, falder vi tilbage to in-memory —
-    // det er praktisk for udvikling og integrationstests.
-    
-    // HUSK: Database
+    // Overload 1: Read the connection string from IConfiguration.
+    // If no connection string is configured, we fall back to in-memory —
+    // which is convenient for development and integration tests.
+
+    // REMEMBER: Database
     // https://github.com/dotnet/SqlClient/issues/2239
     // https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/projects?tabs=dotnet-core-cli
     // Add-Migration InitialMigration -Context AppDbContext -Project MyClinic.Infrastructure
@@ -40,8 +40,8 @@ public static class InfrastructureServiceCollectionExtensions
         if (!string.IsNullOrWhiteSpace(sqliteString))
             return services.AddInfrastructure(options => options.UseSqlite(sqliteString));
 
-        // Hvis der ikke er opsat en database anvendes SQLite in-memory
-        // SQLite in-memory kræver en åben forbindelse for at databasen lever på tværs af scopes.
+        // If no database is configured, SQLite in-memory is used.
+        // SQLite in-memory requires an open connection for the database to live across scopes.
         var sqliteConnection = new SqliteConnection("DataSource=:memory:");
         sqliteConnection.Open();
         services.AddSingleton(sqliteConnection);
@@ -55,8 +55,8 @@ public static class InfrastructureServiceCollectionExtensions
         return services;
     }
 
-    // Overload 2: Kalderen bestemmer selv hvordan DbContext'en opsættes.
-    // Bruges fx from Console, tests eller andre scenarier uden IConfiguration.
+    // Overload 2: The caller decides how the DbContext is configured.
+    // Used e.g. from Console, tests or other scenarios without IConfiguration.
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         Action<DbContextOptionsBuilder> configureDb)
@@ -75,34 +75,32 @@ public static class InfrastructureServiceCollectionExtensions
 
     private static void RegisterRepositoriesAndReaders(IServiceCollection services)
     {
-        // Repositories (use case-internal: aggregat-CRUD)
+        // Repositories (use case-internal: aggregate CRUD)
         services.AddScoped<IConsultationRepository, ConsultationRepository>();
         services.AddScoped<ITreatmentTypeRepository, TreatmentTypeRepository>();
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IPractitionerRepository, PractitionerRepository>();
 
-        // Readers (klient-vendt: DTO-læsning, jf. kap. 12 §12.3.5 —
-        // implementeres direkte i Infrastructure uden om use case-laget)
+        // Readers (client-facing: DTO reads, cf. chapter 12 §12.3.5 —
+        // implemented directly in Infrastructure, bypassing the use case layer)
         services.AddScoped<IConsultationReader, ConsultationReader>();
         services.AddScoped<ITreatmentTypeReader, TreatmentTypeReader>();
         services.AddScoped<IPatientReader, PatientReader>();
         services.AddScoped<IPractitionerReader, PractitionerReader>();
 
-        // Notifications-channels (kap. 1 §1.3.10 + kap. 2 §2.3.3 — flere impl
-        // af samme interface; ConsultationNotifier i UseCases injicerer
-        // IEnumerable<INotification> og kalder dem alle).
+        // Notification channels (chapter 1 §1.3.10 + chapter 2 §2.3.3 — multiple
+        // implementations of the same interface; ConsultationNotifier in UseCases
+        // injects IEnumerable<INotification> and calls them all).
         services.AddSingleton<INotification, EmailNotification>();
         services.AddSingleton<INotification, SmsNotification>();
 
-        // Black Friday-simulation (kap. 23 — read-projection).
-        // Vi registrerer den parallelle som default — den sekventielle er
-        // kun to benchmark-sammenligning from Console-appen.
+        // Black Friday simulation (chapter 23 — read projection).
+        // The parallel implementation is registered as default — the sequential
+        // one is only for benchmark comparison from the Console app.
         services.AddScoped<BlackFridaySimulationSequentialQueryImpl>();
         services.AddScoped<IBlackFridaySimulationQuery, BlackFridaySimulationQueryImpl>();
 
-        // BlackFridayDiscount skal også kunne injiceres som konkret type,
-        // ikke bare som IDiscountStrategy (jf. kap. 23 §23.3.1 — query handlers
-        // bruger den specifikke strategy, ikke hele CoPaymentCalculator).
-        services.AddScoped<BlackFridayDiscount>();
-    }
-}
+        // BlackFridayDiscount must also be injectable as a concrete type,
+        // not just as IDiscountStrategy (cf. chapter 23 §23.3.1 — query handlers
+        // use the specific strategy, not the whole CoPaymentCalculator).
+        services.AddS

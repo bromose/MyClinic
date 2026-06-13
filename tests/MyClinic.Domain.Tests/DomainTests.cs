@@ -41,8 +41,8 @@ public class TimeSlotTests
         Assert.Equal(TimeSpan.FromMinutes(90), interval.Duration);
     }
 
-    private DateTime DayAt(int time, int min = 0)
-        => DateTime.UtcNow.AddDays(1).Date.AddHours(time).AddMinutes(min);
+    private DateTime DayAt(int hour, int minute = 0)
+        => DateTime.UtcNow.AddDays(1).Date.AddHours(hour).AddMinutes(minute);
 }
 
 public class ConsultationTests
@@ -99,7 +99,7 @@ public class ConsultationTests
         }
         catch (DomainException)
         {
-            // forventet
+            // expected
         }
     }
 
@@ -113,9 +113,9 @@ public class ConsultationTests
     [Fact]
     public void GivenPastTime_WhenCreatingConsultation_ThenThrowsDomainException()
     {
-        var fortid = new TimeSlot(DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(-1));
+        var pastTime = new TimeSlot(DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(-1));
         Assert.Throws<DomainException>(() =>
-            Consultation.Create(fortid, NewTreatmentType(), NewPatient(), _practitionerId,
+            Consultation.Create(pastTime, NewTreatmentType(), NewPatient(), _practitionerId,
                 Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator));
     }
 
@@ -123,14 +123,14 @@ public class ConsultationTests
     public void GivenPatientOverlap_WhenCreatingConsultation_ThenThrowsDomainException()
     {
         var patient = NewPatient();
-        var eksisterende = Consultation.Create(
+        var existing = Consultation.Create(
             TimeRange(9, 10), NewTreatmentType(), patient, _practitionerId,
             Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
 
         Assert.Throws<DomainException>(() =>
             Consultation.Create(
                 TimeRange(9, 11), NewTreatmentType(), patient, Guid.NewGuid(),
-                existingForPatient: new[] { eksisterende },
+                existingForPatient: new[] { existing },
                 existingForPractitioner: Array.Empty<Consultation>(),
                 coPaymentCalculator: _coPaymentCalculator));
     }
@@ -140,7 +140,7 @@ public class ConsultationTests
     {
         var practitionerId = Guid.NewGuid();
         var patient = NewPatient();
-        var eksisterende = Consultation.Create(
+        var existing = Consultation.Create(
             TimeRange(9, 10), NewTreatmentType(), patient, practitionerId,
             Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
 
@@ -148,7 +148,7 @@ public class ConsultationTests
             Consultation.Create(
                 TimeRange(9, 11), NewTreatmentType(), NewPatient(), practitionerId,
                 existingForPatient: Array.Empty<Consultation>(),
-                existingForPractitioner: new[] { eksisterende },
+                existingForPractitioner: new[] { existing },
                 coPaymentCalculator: _coPaymentCalculator));
     }
 
@@ -157,14 +157,14 @@ public class ConsultationTests
     {
         var patient = NewPatient();
         var practitionerId = Guid.NewGuid();
-        var eksisterende = Consultation.Create(
+        var existing = Consultation.Create(
             TimeRange(9, 10), NewTreatmentType(), patient, practitionerId,
             Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
 
         var newConsultation = Consultation.Create(
             TimeRange(10, 11), NewTreatmentType(), patient, practitionerId,
-            existingForPatient: new[] { eksisterende },
-            existingForPractitioner: new[] { eksisterende },
+            existingForPatient: new[] { existing },
+            existingForPractitioner: new[] { existing },
             coPaymentCalculator: _coPaymentCalculator);
         Assert.NotNull(newConsultation);
     }
@@ -191,7 +191,7 @@ public class ConsultationTests
     public void GivenCompletedConsultation_WhenUpdatingTreatmentType_ThenThrowsDomainException()
     {
         var consultation = CreateWithoutOverlap();
-        consultation.Complete("Test-note");
+        consultation.Complete("Test note");
         Assert.Throws<DomainException>(() => consultation.UpdateTreatmentType(Guid.NewGuid()));
     }
 
@@ -206,9 +206,9 @@ public class ConsultationTests
     public void GivenPlannedConsultation_WhenCompletedWithNote_ThenStatusIsCompleted()
     {
         var consultation = CreateWithoutOverlap();
-        consultation.Complete("Alt gik godt");
+        consultation.Complete("Everything went well");
         Assert.Equal(ConsultationStatus.Completed, consultation.Status);
-        Assert.Equal("Alt gik godt", consultation.Note);
+        Assert.Equal("Everything went well", consultation.Note);
     }
 
     [Fact]
@@ -245,4 +245,3 @@ internal sealed class StubCoPaymentCalculator : ICoPaymentCalculator
 {
     public CoPaymentAmount CalculateCoPaymentAmount(TimeSlot time, TreatmentType treatmentType, Patient patient)
         => new(treatmentType.CoPaymentAmount.Amount);
-}

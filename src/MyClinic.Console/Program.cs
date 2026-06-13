@@ -17,15 +17,15 @@ const string ConnectionString =
 
 var services = new ServiceCollection();
 
-// Applikationslag — præcis samme extension metoder som Api bruger.
-// Console vælger selv DbContext-opsætning (SQL Server LocalDB her).
+// Application layers — exactly the same extension methods as the Api uses.
+// Console chooses its own DbContext setup (SQL Server LocalDB here).
 services
     .AddUseCases()
     .AddInfrastructure(options => options.UseSqlServer(ConnectionString));
 
 var serviceProvider = services.BuildServiceProvider();
 
-// Seed testdata
+// Seed test data
 using (var scope = serviceProvider.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -41,15 +41,15 @@ static async Task RunMenuAsync(IServiceProvider rootSp)
     {
         Console.WriteLine();
         Console.WriteLine("=== MyClinic ===");
-        Console.WriteLine("1. Show masterData");
+        Console.WriteLine("1. Show master data");
         Console.WriteLine("2. Show consultations");
         Console.WriteLine("3. Create consultation");
         Console.WriteLine("4. Complete consultation");
         Console.WriteLine("5. Cancel consultation");
         Console.WriteLine("6. Seed many consultations (for benchmarking)");
-        Console.WriteLine("7. Benchmark Black Friday-discount (sekventiel vs. parallel)");
-        Console.WriteLine("0. Complete");
-        Console.Write("Valg: ");
+        Console.WriteLine("7. Benchmark Black Friday discount (sequential vs. parallel)");
+        Console.WriteLine("0. Exit");
+        Console.Write("Choice: ");
 
         var input = Console.ReadLine()?.Trim();
         if (input == "0")
@@ -84,7 +84,7 @@ static async Task RunMenuAsync(IServiceProvider rootSp)
                     await BenchmarkBlackFridayAsync(sp);
                     break;
                 default:
-                    Console.WriteLine("Invalidt valg.");
+                    Console.WriteLine("Invalid choice.");
                     break;
             }
         }
@@ -122,7 +122,7 @@ static async Task VisConsultationsAsync(IServiceProvider sp)
     Console.WriteLine("\n--- Consultations ---");
     if (liste.Count == 0)
     {
-        Console.WriteLine("  (ingen)");
+        Console.WriteLine("  (none)");
         return;
     }
 
@@ -153,14 +153,14 @@ static async Task CreateConsultationAsync(IServiceProvider sp)
     Console.Write("From (yyyy-MM-dd HH:mm): ");
     if (!DateTime.TryParse(Console.ReadLine(), out var from))
     {
-        Console.WriteLine("Invalid dato.");
+        Console.WriteLine("Invalid date.");
         return;
     }
 
     Console.Write("To (yyyy-MM-dd HH:mm): ");
     if (!DateTime.TryParse(Console.ReadLine(), out var to))
     {
-        Console.WriteLine("Invalid dato.");
+        Console.WriteLine("Invalid date.");
         return;
     }
 
@@ -236,7 +236,7 @@ static Guid? SelectGuid<T>(IEnumerable<(Guid Id, T Label)> items, string label)
     Console.Write($"Select {label} (no.): ");
     if (!int.TryParse(Console.ReadLine(), out var nr) || nr < 1 || nr > liste.Count)
     {
-        Console.WriteLine("Invalidt valg.");
+        Console.WriteLine("Invalid choice.");
         return null;
     }
 
@@ -254,14 +254,14 @@ static Guid? SelectConsultationGuid(List<ConsultationDto> liste)
     Console.Write("Select consultation (no.): ");
     if (!int.TryParse(Console.ReadLine(), out var nr) || nr < 1 || nr > liste.Count)
     {
-        Console.WriteLine("Invalidt valg.");
+        Console.WriteLine("Invalid choice.");
         return null;
     }
 
     return liste[nr - 1].Id;
 }
 
-// === Seed mange consultations (kap. 23 — benchmark-data) =================
+// === Seed many consultations (chapter 23 — benchmark data) ===============
 
 static async Task SeedManyConsultationsAsync(IServiceProvider sp)
 {
@@ -273,7 +273,7 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
     var db = sp.GetRequiredService<AppDbContext>();
     var beregner = sp.GetRequiredService<ICoPaymentCalculator>();
 
-    // Sikr masterData findes
+    // Ensure master data exists
     var treatmentTypes = await db.TreatmentTypes.ToListAsync();
     var patients = await db.Patients.ToListAsync();
     var practitioners = await db.Practitioners.ToListAsync();
@@ -284,8 +284,8 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
         return;
     }
 
-    // Vi tilføjer en treatmentType med egenbetaling hvis ingen findes —
-    // ellers vil discountsne altid være 0 og benchmarket bliver kedeligt.
+    // Add a treatment type with a co-payment if none exists —
+    // otherwise the discounts will always be 0 and the benchmark gets boring.
     var betalingsType = treatmentTypes.FirstOrDefault(bt => bt.RequiresCoPayment);
     if (betalingsType is null)
     {
@@ -308,9 +308,9 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
         var patient = patients[rng.Next(patients.Count)];
         var practitioner = practitioners[rng.Next(practitioners.Count)];
 
-        // Spred på 365 dage med tilfældige minutter — vi ignorerer overlaps
-        // for benchmark-formålet (vi kalder ikke Consultation.Create med
-        // overlap-listen; vi seed'er direkte for hastighed).
+        // Spread across 365 days with random minutes — overlaps are ignored
+        // for the benchmark purpose (Consultation.Create is not called with
+        // the overlap list; we seed directly for speed).
         var from = basetid.AddDays(i % 365).AddMinutes(rng.Next(60 * 8));
         var to = from.AddMinutes(15);
         var time = new TimeSlot(from, to);
@@ -345,18 +345,18 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
     Console.WriteLine($"Done. Added {count} in {sw.ElapsedMilliseconds:N0} ms. Total in DB: {totalNow:N0}.");
 }
 
-// === Benchmark Black Friday-discount (kap. 23 §23.4) =========================
+// === Benchmark Black Friday discount (chapter 23 §23.4) ======================
 
 static async Task BenchmarkBlackFridayAsync(IServiceProvider sp)
 {
     var simulatedDate = NextBlackFriday();
-    Console.WriteLine($"Simulerer Black Friday {simulatedDate:yyyy-MM-dd} …");
+    Console.WriteLine($"Simulating Black Friday {simulatedDate:yyyy-MM-dd} …");
 
-    // Sequential reference (registreret som konkret type så vi kan hente begge)
+    // Sequential reference (registered as a concrete type so both can be resolved)
     var sekventiel = sp.GetRequiredService<BlackFridaySimulationSequentialQueryImpl>();
     var parallel = sp.GetRequiredService<IBlackFridaySimulationQuery>();
 
-    // Warm-up så JIT og EF Core ikke forurener første måling.
+    // Warm-up so JIT and EF Core don't pollute the first measurement.
     _ = await sekventiel.Execute(simulatedDate);
 
     var sw = Stopwatch.StartNew();
@@ -371,15 +371,15 @@ static async Task BenchmarkBlackFridayAsync(IServiceProvider sp)
 
     Console.WriteLine();
     Console.WriteLine($"Bookings:    {parallelResultat.NumberOfBookings:N0}");
-    Console.WriteLine($"Med discount:   {parallelResultat.NumberWithDiscount:N0}");
-    Console.WriteLine($"Samlet discount:{parallelResultat.TotalDiscount:N0} kr.");
+    Console.WriteLine($"With discount:   {parallelResultat.NumberWithDiscount:N0}");
+    Console.WriteLine($"Total discount:  {parallelResultat.TotalDiscount:N0} kr.");
 
     if (sequentialResult.TotalDiscount != parallelResultat.TotalDiscount
         || sequentialResult.NumberOfBookings != parallelResultat.NumberOfBookings
         || sequentialResult.NumberWithDiscount != parallelResultat.NumberWithDiscount)
     {
         Console.WriteLine();
-        Console.WriteLine("⚠ INKONSISTENS: parallel og sekventiel returnerede forskelligt result!");
+        Console.WriteLine("⚠ INCONSISTENCY: parallel and sequential returned different results!");
     }
 }
 
@@ -396,6 +396,4 @@ static DateTime BlackFridayThisYear(int year)
 {
     var nov1 = new DateTime(year, 11, 1);
     var daysToFirstFriday = ((int)DayOfWeek.Friday - (int)nov1.DayOfWeek + 7) % 7;
-    return nov1.AddDays(daysToFirstFriday + 21);   // 4. fredag i november
-}
-
+    return nov1.AddDays(daysToFirstFriday + 21);   // 4th Friday of Nov

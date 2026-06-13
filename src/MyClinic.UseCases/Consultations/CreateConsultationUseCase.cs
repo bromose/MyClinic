@@ -34,7 +34,7 @@ internal sealed class CreateConsultationUseCase : ICreateConsultationUseCase
 
     public async Task Execute(CreateConsultationRequest request)
     {
-        // 1. Materialiser: verificér at de refererede aggregater eksisterer
+        // 1. Materialize: verify that the referenced aggregates exist
         var treatmentType = await _treatmentTypeRepo.GetAsync(request.TreatmentTypeId)
                                ?? throw new NotFoundException("Treatment type not found.");
         var patient = await _patientRepo.GetAsync(request.PatientId)
@@ -45,8 +45,8 @@ internal sealed class CreateConsultationUseCase : ICreateConsultationUseCase
         var patientBookings = await _consultationRepo.GetForPatientAsync(request.PatientId);
         var practitionerBookings = await _consultationRepo.GetForPractitionerAsync(request.PractitionerId);
 
-        // 2. Forretningslogik via factory-metode på Aggregate Root
-        //    Consultation modtager Guid'er — IKKE objektreferencer.
+        // 2. Business logic via factory method on the Aggregate Root
+        //    Consultation receives Guids — NOT object references.
         var time = new TimeSlot(request.From, request.To);
         var consultation = Consultation.Create(
             time,
@@ -58,12 +58,12 @@ internal sealed class CreateConsultationUseCase : ICreateConsultationUseCase
             _coPaymentCalculator
             );
 
-        // 3. Persistér
+        // 3. Persist
         await _consultationRepo.AddAsync(consultation);
         await _consultationRepo.SaveAsync();
 
-        // 4. Notifikér på alle registrerede channels (kap. 2 §2.3.3 OCP — nye
-        //    channels tilføjes uden at ændre denne kode).
+        // 4. Notify on all registered channels (ch. 2 §2.3.3 OCP — new
+        //    channels are added without changing this code).
         await _notifier.NotifyCreatedAsync(consultation);
     }
 }

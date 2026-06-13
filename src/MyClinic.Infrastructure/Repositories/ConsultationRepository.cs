@@ -23,8 +23,8 @@ public class ConsultationRepository : IConsultationRepository
     public async Task AddAsync(Consultation consultation)
         => await _db.Consultations.AddAsync(consultation);
 
-    // BEMÆRK: Ingen Update()-kald!
-    // EF tracker automatisk ændringer på entities der er loaded via GetAsync.
+    // NOTE: No Update() call!
+    // EF automatically tracks changes on entities loaded via GetAsync.
     public async Task SaveAsync()
         => await _db.SaveChangesAsync();
 }

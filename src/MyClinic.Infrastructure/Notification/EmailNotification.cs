@@ -5,13 +5,13 @@ using MyClinic.Domain.Notification;
 namespace MyClinic.Infrastructure.Notification;
 
 /// <summary>
-/// E-mail-baseret confirmation via SMTP.
+/// E-mail-based confirmation via SMTP.
 ///
-/// Stub-implementation: logger to ILogger i stedet for at kalde en rigtig
-/// SMTP-server. Pædagogisk eksempel på en INotification-impl (kap. 1 §1.3.10).
+/// Stub implementation: logs to ILogger instead of calling a real
+/// SMTP server. Pedagogical example of an INotification implementation (chapter 1 §1.3.10).
 ///
-/// I produktion ville konstruktøren tage en IEmailKlient (SmtpClient eller
-/// en SaaS-wrapper som SendGrid/Mailgun) som dependency.
+/// In production the constructor would take an email client (SmtpClient or
+/// a SaaS wrapper like SendGrid/Mailgun) as a dependency.
 /// </summary>
 internal sealed class EmailNotification : INotification
 {
@@ -24,14 +24,13 @@ internal sealed class EmailNotification : INotification
 
     public Task SendConfirmationAsync(Consultation consultation, CancellationToken ct = default)
     {
-        // Patient har pt. ingen Email-property — logger PatientId som proxy.
-        // When Patient.Email tilføjes (jf. P3-18), erstattes dette med rigtig SMTP-kald.
+        // Patient currently has no Email property — logs PatientId as a proxy.
+        // When Patient.Email is added (cf. P3-18), this is replaced with a real SMTP call.
         _logger.LogInformation(
-            "EMAIL: Confirmation sendt for consultation {ConsultationId} (patient {PatientId}) — time {Time:yyyy-MM-dd HH:mm}",
+            "EMAIL: Confirmation sent for consultation {ConsultationId} (patient {PatientId}) — time {Time:yyyy-MM-dd HH:mm}",
             consultation.Id,
             consultation.PatientId,
             consultation.Time.From);
 
         return Task.CompletedTask;
     }
-}

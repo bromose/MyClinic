@@ -8,14 +8,14 @@ using MyClinic.Infrastructure.Persistence;
 namespace MyClinic.Infrastructure;
 
 /// <summary>
-///     Seed-data to test og demonstration.
+///     Seed data for testing and demonstration.
 /// </summary>
 public class SeedData
 {
     public void Initialize(AppDbContext db)
     {
         var connectionString = db.Database.GetConnectionString();
-        if (connectionString.IsNullOrEmpty()) throw new Exception("Connectionstring in AppDbContext is not set");
+        if (connectionString.IsNullOrEmpty()) throw new Exception("Connection string in AppDbContext is not set");
         
         if (connectionString?.Contains("memory") is true)
             db.Database.EnsureCreated();
@@ -33,11 +33,9 @@ public class SeedData
 
         db.Patients!.AddRange(patient1, patient2);
 
-        var practitioner1 = new Practitioner("Dr. Pia Jensen", "Almen medicin");
+        var practitioner1 = new Practitioner("Dr. Pia Jensen", "General medicine");
         var practitioner2 = new Practitioner("Dr. Lars Pedersen", "Orthopedics");
 
         db.Practitioners!.AddRange(practitioner1, practitioner2);
 
         db.SaveChanges();
-    }
-}

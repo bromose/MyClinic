@@ -4,9 +4,9 @@
 @inject IPatientReader PatientReader
 @inject IPractitionerReader PractitionerReader
 
-<PageTitle>MasterData</PageTitle>
+<PageTitle>Master data</PageTitle>
 
-<h2>MasterData</h2>
+<h2>Master data</h2>
 
 @if (_fejl is not null)
 {
@@ -14,15 +14,15 @@
 }
 else if (_indlaeser)
 {
-    <p>Indlaeser masterData...</p>
+    <p>Loading master data...</p>
 }
 else
 {
     <section>
-        <h3>TreatmentTypes</h3>
+        <h3>Treatment types</h3>
         @if ((TreatmentTypes?.Count ?? 0) == 0)
         {
-            <p>Ingen treatmentTypes.</p>
+            <p>No treatment types.</p>
         }
         else
         {
@@ -39,7 +39,7 @@ else
         <h3>Patients</h3>
         @if ((Patients?.Count ?? 0) == 0)
         {
-            <p>Ingen patients.</p>
+            <p>No patients.</p>
         }
         else
         {
@@ -56,7 +56,7 @@ else
         <h3>Practitioners</h3>
         @if ((Practitioners?.Count ?? 0) == 0)
         {
-            <p>Ingen practitioners.</p>
+            <p>No practitioners.</p>
         }
         else
         {

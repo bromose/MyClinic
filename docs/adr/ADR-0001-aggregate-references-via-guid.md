@@ -1,41 +1,41 @@
-# ADR 0001 — Aggregater refereres via Guid, ikke via objektreferencer
+# ADR 0001 — Aggregates are referenced via Guid, not via object references
 
 | | |
 |---|---|
 | **Status** | Accepted |
-| **Dato** | 2026-04-29 |
-| **Beslutter** | Architectureteamet (eksempel) |
-| **Berørt kode** | `MyClinic.Domain.Entities.Consultation`, alle Aggregate Roots, `ConsultationRepository`, `AppDbContext` |
+| **Date** | 2026-04-29 |
+| **Decider** | The architecture team (example) |
+| **Affected code** | `MyClinic.Domain.Entities.Consultation`, all Aggregate Roots, `ConsultationRepository`, `AppDbContext` |
 
-## 1. Kontekst
+## 1. Context
 
-I MyClinic har vi flere domæneobjekter, der står i relation til hinanden:
+In MyClinic we have several domain objects that relate to one another:
 
-- En **Consultation** har en patient, en practitioner og en treatmentType.
-- **Patient**, **Practitioner** og **TreatmentType** har hver især selvstændig livscyklus, eget repository og er identificeret som **Aggregate Roots** efter de fire kriterier i `AggregateRoot.cs` (egen livscyklus, transaktionsgrænse, eget repository, refereres via ID).
+- A **Consultation** has a patient, a practitioner and a treatment type.
+- **Patient**, **Practitioner** and **TreatmentType** each have their own independent lifecycle, their own repository, and are identified as **Aggregate Roots** according to the four criteria in `AggregateRoot.cs` (own lifecycle, transaction boundary, own repository, referenced by ID).
 
-Vi skal beslutte, hvordan en `Consultation` skal referere til disse andre aggregater i selve domænekoden. Der er to gængse muligheder:
+We need to decide how a `Consultation` should reference these other aggregates in the domain code itself. There are two common options:
 
-**A. Objektreferencer (navigation properties).** `Consultation` har felter som `public Patient Patient { get; }`, `public Practitioner Practitioner { get; }` osv. Det er den klassiske EF Core-tilgang og det de studerende først møder i de fleste lærebogsexamples.
+**A. Object references (navigation properties).** `Consultation` has fields such as `public Patient Patient { get; }`, `public Practitioner Practitioner { get; }` etc. This is the classic EF Core approach and what students first encounter in most textbook examples.
 
-**B. ID-referencer.** `Consultation` har felter som `public Guid PatientId { get; }`, `public Guid PractitionerId { get; }` osv. When et use case har brug for the name på patienten, henter det Patient-aggregatet eksplicit via `IPatientRepository`.
+**B. ID references.** `Consultation` has fields such as `public Guid PatientId { get; }`, `public Guid PractitionerId { get; }` etc. When a use case needs the patient's name, it fetches the Patient aggregate explicitly via `IPatientRepository`.
 
-Beslutningen påvirker domænemodellens form, hvordan use cases skrives, hvordan EF Core mappes, og hvordan vores read-side (queries) ser ud. Den er derfor værd at dokumentere.
+The decision affects the shape of the domain model, how use cases are written, how EF Core mapping is done, and what our read side (queries) looks like. It is therefore worth documenting.
 
 ### 1.1 Drivers
 
-Vi vægter — i prioriteret rækkefølge:
+We prioritize — in order:
 
-1. **At håndhæve aggregat-grænser.** En forretningsregel skal ikke kunne omgås ved at navigere fra ét aggregat ind i et andet og kalde noget på det.
-2. **Tydelig transaktionsgrænse.** Ét aggregat = én transaktion. Hvis vi kan røre et andet aggregat fra inden i et aggregat, så bliver det uklart, hvilke ændringer der gemmes som ét.
-3. **Genbrug i ikke-EF-kontekster.** Domænet skal kunne testes uden EF Core og potentielt bruges med andre persistens-mekanismer.
-4. **Pædagogisk klarhed.** Studerende skal kunne læse domænekoden og forstå reglerne uden at slå op i en database eller en lazy-load.
+1. **Enforcing aggregate boundaries.** A business rule must not be bypassable by navigating from one aggregate into another and calling something on it.
+2. **A clear transaction boundary.** One aggregate = one transaction. If we can touch another aggregate from inside an aggregate, it becomes unclear which changes are saved as one unit.
+3. **Reuse in non-EF contexts.** The domain must be testable without EF Core and potentially usable with other persistence mechanisms.
+4. **Pedagogical clarity.** Students should be able to read the domain code and understand the rules without consulting a database or a lazy load.
 
-## 2. Beslutning
+## 2. Decision
 
-**Andre Aggregate Roots refereres altid via `Guid`-properties — aldrig via objektreferencer.**
+**Other Aggregate Roots are always referenced via `Guid` properties — never via object references.**
 
-Konkret betyder det:
+Concretely, this means:
 
 ```csharp
 public class Consultation : AggregateRoot
@@ -44,84 +44,84 @@ public class Consultation : AggregateRoot
     public Guid PatientId        { get; private set; }    // ✅
     public Guid PractitionerId      { get; private set; }    // ✅
 
-    // public Patient Patient { get; private set; }       // ❌ ikke tilladt
+    // public Patient Patient { get; private set; }       // ❌ not allowed
 }
 ```
 
-Konsekvenser i de øvrige lag:
+Consequences in the other layers:
 
-- **Domain.** Aggregate Roots indeholder kun `Guid`-FK'er til andre aggregater. Value Objects (fx `TimeSlot`) ejes derimod direkte af aggregatet og er stadig "rigtige" objekter.
-- **UseCases.** When et use case har brug for at validere, at en refereret entitet eksisterer, gør det det eksplicit via det relevante repository — fx `_patientRepo.GetAsync(request.PatientId)` i `CreateConsultationUseCase`.
-- **Infrastructure.** `AppDbContext.OnModelCreating` mapper kun `Guid`-FK'er som almindelige kolonner. Der er ingen `HasOne(...).WithMany(...)`-konfigurationer mellem aggregater.
-- **Queries.** `ConsultationQueriesImpl` joiner manuelt mellem tabellerne via subquery på `Guid` for at hente fx `PatientName` ind i `ConsultationDto`. Dette er bevidst — read-siden er fri til at flade data ud (CQS).
+- **Domain.** Aggregate Roots contain only `Guid` FKs to other aggregates. Value Objects (e.g. `TimeSlot`), on the other hand, are owned directly by the aggregate and remain "real" objects.
+- **UseCases.** When a use case needs to validate that a referenced entity exists, it does so explicitly via the relevant repository — e.g. `_patientRepo.GetAsync(request.PatientId)` in `CreateConsultationUseCase`.
+- **Infrastructure.** `AppDbContext.OnModelCreating` maps only `Guid` FKs as ordinary columns. There are no `HasOne(...).WithMany(...)` configurations between aggregates.
+- **Queries.** `ConsultationQueriesImpl` joins manually between tables via subqueries on `Guid` to bring e.g. `PatientName` into `ConsultationDto`. This is deliberate — the read side is free to flatten data (CQS).
 
-## 3. Konsekvenser
+## 3. Consequences
 
 ### 3.1 Positive
 
-- **Aggregat-grænser kan ikke omgås.** Det er bogstaveligt talt umuligt at skrive `consultation.Patient.Suspendér()` — der er ingen `Patient`-property at navigere ind på. Forretningsreglerne på `Patient` skal gå gennem dets eget use case og repository, hvor invarianter og rettigheder kan håndhæves samlet.
-- **Transaktioner er tydelige.** En `Consultation`-transaktion kan kun ændre `Consultation`-data. Vil man også opdatere `Patient`, kræver det en separat use case og bevidst koordinering.
-- **Domænet er testbart uden EF Core.** Enhedstestene i `MyClinic.Domain.Tests` kan instantiere `Consultation` direkte uden DbContext, fordi der ikke er navigation properties, der skal bygges op.
-- **Ingen N+1-overraskelser fra lazy loading.** Vi kan ikke ved et uheld trigge en database-roundtrip ved at læse en property på et domæneobjekt.
-- **EF mapping bliver enkel.** `AppDbContext.OnModelCreating` skal ikke konfigurere komplicerede relationer mellem aggregater. Hvert aggregat står på egne ben.
+- **Aggregate boundaries cannot be bypassed.** It is literally impossible to write `consultation.Patient.Suspend()` — there is no `Patient` property to navigate into. The business rules on `Patient` must go through its own use case and repository, where invariants and permissions can be enforced in one place.
+- **Transactions are clear.** A `Consultation` transaction can only change `Consultation` data. If you also want to update `Patient`, it requires a separate use case and deliberate coordination.
+- **The domain is testable without EF Core.** The unit tests in `MyClinic.Domain.Tests` can instantiate `Consultation` directly without a DbContext, because there are no navigation properties to build up.
+- **No N+1 surprises from lazy loading.** We cannot accidentally trigger a database round trip by reading a property on a domain object.
+- **EF mapping stays simple.** `AppDbContext.OnModelCreating` does not have to configure complicated relations between aggregates. Each aggregate stands on its own.
 
 ### 3.2 Negative
 
-- **Mere boilerplate i use cases.** Use cases skal eksplicit hente refererede aggregater for at validere eksistens, sådan som `CreateConsultationUseCase.Execute` gør det med tre separate repository-kald i starten af metoden. Dette er bevidst, men det er flere linjer kode end et navigation property-baseret design.
-- **Read-siden bliver "manuel".** `ConsultationQueriesImpl` skal selv opbygge JOIN-lignende subqueries i LINQ for at flade `PatientName`, `PractitionerName` osv. ind i sin DTO. Med navigation properties ville vi kunne bruge `Include` direkte.
-- **Ingen referentiel integritet på databaseniveau by default.** Da der ikke er navigation properties, opsætter EF ikke automatisk FK-constraints. Vi skal selv konfigurere dem via `HasOne().HasForeignKey()` hvis vi vil have referentiel integritet på databasen — ellers kan en `Consultation` peget på en slettet `Patient` ende som "dangling pointer".
-- **Højere kognitiv tærskel for begyndere.** Studerende, der har lært EF Core via standard-tutorials, skal vænne sig til, at relationer ikke materialiseres automatisk.
+- **More boilerplate in use cases.** Use cases must explicitly fetch referenced aggregates to validate existence, as `CreateConsultationUseCase.Execute` does with three separate repository calls at the start of the method. This is deliberate, but it is more lines of code than a navigation-property-based design.
+- **The read side becomes "manual".** `ConsultationQueriesImpl` must itself build JOIN-like subqueries in LINQ to flatten `PatientName`, `PractitionerName` etc. into its DTO. With navigation properties we could use `Include` directly.
+- **No referential integrity at the database level by default.** Since there are no navigation properties, EF does not set up FK constraints automatically. We have to configure them ourselves via `HasOne().HasForeignKey()` if we want referential integrity in the database — otherwise a `Consultation` pointing at a deleted `Patient` can end up as a "dangling pointer".
+- **Higher cognitive threshold for beginners.** Students who learned EF Core through standard tutorials have to get used to relations not materializing automatically.
 
-### 3.3 Neutrale
+### 3.3 Neutral
 
-- Mønsteret kræver, at man har **et repository pr. aggregat**. Det har vi allerede besluttet uafhængigt, så det er ikke en ekstra omkostning.
-- Mønsteret er konsistent med, hvordan distribuerede systemer (microservices) refererer på tværs af services — der har man under alle omstændigheder kun ID'er, fordi der ikke er en fælles database. Dette ADR gør altså domænekoden klar til en evt. fremtidig opdeling i flere services.
+- The pattern requires **one repository per aggregate**. We already decided that independently, so it is not an extra cost.
+- The pattern is consistent with how distributed systems (microservices) reference across services — there you only have IDs anyway, because there is no shared database. This ADR thus prepares the domain code for a possible future split into multiple services.
 
-## 4. Alternativer overvejet
+## 4. Alternatives considered
 
-### Alternativ 1: Objektreferencer med EF navigation properties
+### Alternative 1: Object references with EF navigation properties
 
-**Beskrivelse.** `Consultation` har `public Patient Patient { get; private set; }`. EF mapper det automatisk via FK `PatientId` (shadow property eller eksplicit). I koden kan man skrive `consultation.Patient.Name`.
+**Description.** `Consultation` has `public Patient Patient { get; private set; }`. EF maps it automatically via the FK `PatientId` (shadow property or explicit). In code you can write `consultation.Patient.Name`.
 
-**Hvorfor ikke valgt:**
+**Why not chosen:**
 
-- Den grundlæggende DDD-regel om aggregat-grænser er svær at håndhæve. Selvom man markerer property'en som `private set`, kan en udvikler stadig læse `consultation.Patient` og kalde metoder på den. Dermed lækker invarianter mellem aggregater.
-- Lazy loading kan resultere i utilsigtede database-kald langt fra det sted, koden ser ud til at læse data — dårlig pædagogik for studerende, der lige er ved at lære om performance.
-- Tester man et use case, skal man instantiere et fuldt graf-træ af relaterede objekter, hvilket gør tests skøre og bundne til EF-implementationen.
+- The fundamental DDD rule about aggregate boundaries is hard to enforce. Even if the property is marked `private set`, a developer can still read `consultation.Patient` and call methods on it. Invariants thereby leak between aggregates.
+- Lazy loading can cause unintended database calls far away from the place where the code appears to read data — bad pedagogy for students who are just learning about performance.
+- Testing a use case requires instantiating a full graph of related objects, which makes tests brittle and tied to the EF implementation.
 
-### Alternativ 2: Hybrid — objektreferencer kun inden for samme aggregat
+### Alternative 2: Hybrid — object references only within the same aggregate
 
-**Beskrivelse.** Vi tillader objektreferencer inden for ét aggregat (en aggregate root og dens *interne* entiteter), men forbyder dem på tværs af aggregat-grænser.
+**Description.** We allow object references within one aggregate (an aggregate root and its *internal* entities), but forbid them across aggregate boundaries.
 
-**Hvorfor ikke valgt:**
+**Why not chosen:**
 
-- I MyClinic har vi pt. ingen aggregater med flere interne entiteter — `Consultation` har kun et `TimeSlot` (Value Object). Reglen ville være ren teori uden praktisk anvendelse i denne kodebase.
-- Hvis vi senere får et aggregat med interne entiteter (fx en `Behandlingsplan` med `BehandlingsTrin`), kan vi udvide ADR'en på det time. Vi behøver ikke at åbne for hybriden nu.
+- In MyClinic we currently have no aggregates with multiple internal entities — `Consultation` only has a `TimeSlot` (Value Object). The rule would be pure theory with no practical application in this codebase.
+- If we later get an aggregate with internal entities (e.g. a `TreatmentPlan` with `TreatmentStep`s), we can extend the ADR at that time. We don't have to open up for the hybrid now.
 
-### Alternativ 3: Domænemodel uden aggregat-koncept (anæmisk model)
+### Alternative 3: Domain model without the aggregate concept (anemic model)
 
-**Beskrivelse.** Drop hele DDD-tankegangen og brug entiteter med `public` setters og services, der manipulerer dem.
+**Description.** Drop the whole DDD mindset and use entities with `public` setters and services that manipulate them.
 
-**Hvorfor ikke valgt:**
+**Why not chosen:**
 
-- Det er præcis det anti-mønster (anemic domain model), som projektets pædagogiske formål er at vise et alternativ til. Forretningsreglerne ville sprede sig ud over use cases, og overlap-tjekket ville ikke være beskyttet af en factory-metode.
+- That is exactly the anti-pattern (anemic domain model) that this project's pedagogical purpose is to show an alternative to. Business rules would spread out across use cases, and the overlap check would not be protected by a factory method.
 
-## 5. Eksempel — sådan bruges beslutningen i praksis
+## 5. Example — how the decision is used in practice
 
-### 5.1 Consultation refererer kun via ID
+### 5.1 Consultation references only via ID
 
 ```csharp
 public class Consultation : AggregateRoot
 {
-    public TimeSlot Time        { get; private set; }   // Value Object — direkte ejerskab
-    public Guid         TreatmentTypeId { get; private set; }   // andet aggregat — kun ID
-    public Guid         PatientId         { get; private set; }   // andet aggregat — kun ID
-    public Guid         PractitionerId       { get; private set; }   // andet aggregat — kun ID
+    public TimeSlot Time        { get; private set; }   // Value Object — direct ownership
+    public Guid         TreatmentTypeId { get; private set; }   // other aggregate — ID only
+    public Guid         PatientId         { get; private set; }   // other aggregate — ID only
+    public Guid         PractitionerId       { get; private set; }   // other aggregate — ID only
     // …
 }
 ```
 
-### 5.2 Use case verificerer eksistens eksplicit
+### 5.2 The use case verifies existence explicitly
 
 ```csharp
 public async Task Execute(CreateConsultationRequest request)
@@ -133,11 +133,11 @@ public async Task Execute(CreateConsultationRequest request)
     _ = await _practitionerRepo.GetAsync(request.PractitionerId)
         ?? throw new NotFoundException("Practitioner not found.");
 
-    // … og videre med Consultation.Create(...) som vanligt
+    // … and on to Consultation.Create(...) as usual
 }
 ```
 
-### 5.3 Read-siden joiner selv
+### 5.3 The read side joins on its own
 
 ```csharp
 return await _db.Consultations
@@ -149,20 +149,20 @@ return await _db.Consultations
         k.PatientId,
         _db.Patients.Where(p => p.Id == k.PatientId)
                      .Select(p => p.Name).FirstOrDefault() ?? "",
-        // … osv.
+        // … etc.
     ))
     .ToListAsync();
 ```
 
-## 6. Opfølgning og åbne spørgsmål
+## 6. Follow-up and open questions
 
-- **Referentiel integritet.** When vi går væk fra in-memory SQLite og over på SQL Server i produktion, bør vi tilføje eksplicitte FK-constraints til kolonnerne `TreatmentTypeId`, `PatientId`, `PractitionerId`, så databasen forhindrer dangling references. Dette er ikke afhængigt af denne beslutning, blot en konsekvens, der skal håndteres.
-- **Sletning af refererede aggregater.** Vi har endnu ikke besluttet, hvad der sker, hvis en patient slettes, mens der findes consultations, der refererer til vedkommende. Et nyt ADR bør behandle dette, når sletning bliver et reelt scenarie.
-- **Performance på read-siden.** De manuelle subqueries i `ConsultationQueriesImpl` er fine ved få consultations. Hvis listen vokser, bør vi måle og overveje materialiserede read-modeller (denormaliserede tabeller eller projection cache). Det vil være indholdet af et fremtidigt ADR.
+- **Referential integrity.** When we move away from in-memory SQLite to SQL Server in production, we should add explicit FK constraints to the columns `TreatmentTypeId`, `PatientId`, `PractitionerId`, so the database prevents dangling references. This does not depend on this decision; it is merely a consequence that must be handled.
+- **Deletion of referenced aggregates.** We have not yet decided what happens if a patient is deleted while consultations referencing them exist. A new ADR should address this when deletion becomes a real scenario.
+- **Performance on the read side.** The manual subqueries in `ConsultationQueriesImpl` are fine with few consultations. If the list grows, we should measure and consider materialized read models (denormalized tables or a projection cache). That will be the subject of a future ADR.
 
-## 7. Referencer
+## 7. References
 
-- Eric Evans: *Domain-Driven Design* — kapitlet om Aggregates.
-- Vaughn Vernon: *Implementing Domain-Driven Design* — kapitel 10, "Aggregates", og hans tre tommelfingerregler ("Reference other aggregates by identity").
-- `MyClinic.Domain.AggregateRoot` — projektets egen definition af de fire Aggregate Root-kriterier.
-- `MyClinic.Domain.Entities.Consultation` — den kanoniske implementation af denne beslutning i kodebasen.
+- Eric Evans: *Domain-Driven Design* — the chapter on Aggregates.
+- Vaughn Vernon: *Implementing Domain-Driven Design* — chapter 10, "Aggregates", and his three rules of thumb ("Reference other aggregates by identity").
+- `MyClinic.Domain.AggregateRoot` — the project's own definition of the four Aggregate Root criteria.
+- `MyClinic.Domain.Entities.Consultation` — the canonical implementation of this decision in the codebase.

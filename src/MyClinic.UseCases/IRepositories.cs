@@ -2,8 +2,8 @@ using MyClinic.Domain.Entities;
 
 namespace MyClinic.UseCases;
 
-// Repository-interfaces: kontrakt for datadgang to domæneobjekter.
-// Placeres i Use Case-laget — implementeres i Infrastructure.
+// Repository interfaces: contract for data access to domain objects.
+// Placed in the Use Case layer — implemented in Infrastructure.
 
 public interface IConsultationRepository
 {
@@ -27,4 +27,3 @@ public interface IPatientRepository
 public interface IPractitionerRepository
 {
     Task<Practitioner?> GetAsync(Guid id);
-}

@@ -1,9 +1,9 @@
 namespace MyClinic.Domain;
 
 /// <summary>
-/// Base class for alle Entities i domænet.
-/// En Entity har en unik identitet (Id) der følger den gennem hele dens livscyklus.
-/// To entities er ens hvis de har samme Id — uanset om deres øvrige data er ændret.
+/// Base class for all Entities in the domain.
+/// An Entity has a unique identity (Id) that follows it throughout its entire lifecycle.
+/// Two entities are equal if they have the same Id — regardless of whether their other data has changed.
 /// </summary>
 public abstract class Entity
 {
@@ -19,27 +19,25 @@ public abstract class Entity
 /// <summary>
 /// Base class for Aggregate Roots.
 ///
-/// Sådan identificerer man en Aggregate Root:
+/// How to identify an Aggregate Root:
 ///
-///   1. HAR EGEN LIVSCYKLUS — kan oprettes og slettes uafhængigt af andre.
-///      → Patient eksisterer uafhængigt af sine consultations.
-///      → Consultation eksisterer uafhængigt af andre consultations.
+///   1. HAS ITS OWN LIFECYCLE — can be created and deleted independently of others.
+///      → Patient exists independently of its consultations.
+///      → Consultation exists independently of other consultations.
 ///
-///   2. ER TRANSAKTIONSGRÆNSE — ændringer inden for aggregatet gemmes som én enhed.
-///      → When en Consultation afsluttes, gemmes status + note i én SaveChanges().
+///   2. IS A TRANSACTION BOUNDARY — changes within the aggregate are saved as one unit.
+///      → When a Consultation is completed, status + note are saved in one SaveChanges().
 ///
-///   3. HAR ET EGET REPOSITORY — omverdenen henter aggregatet via et repository.
+///   3. HAS ITS OWN REPOSITORY — the outside world fetches the aggregate via a repository.
 ///      → IConsultationRepository, IPatientRepository, etc.
 ///
-///   4. REFERERES VIA ID — andre aggregater holder kun en Guid-reference,
-///      IKKE en objektreference. Domænet må ikke navigere direkte to
-///      andre aggregater.
+///   4. IS REFERENCED BY ID — other aggregates hold only a Guid reference,
+///      NOT an object reference. The domain must not navigate directly to
+///      other aggregates.
 ///
-/// Aggregate Roots der IKKE opfylder disse kriterier er sandsynligvis
-/// bare Entities der bør leve INDEN I et andet aggregat.
-/// Eksempel: TimeSlot er IKKE en Aggregate Root — det er et Value Object
-/// der kun eksisterer som en del af Consultation.
+/// Aggregate Roots that do NOT meet these criteria are most likely
+/// just Entities that should live INSIDE another aggregate.
+/// Example: TimeSlot is NOT an Aggregate Root — it is a Value Object
+/// that only exists as part of Consultation.
 /// </summary>
-public abstract class AggregateRoot : Entity
-{
-}
+public abstract clas

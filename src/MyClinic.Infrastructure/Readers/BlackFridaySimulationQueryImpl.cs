@@ -10,10 +10,10 @@ using MyClinic.Infrastructure.Persistence;
 namespace MyClinic.Infrastructure.Readers;
 
 /// <summary>
-/// Parallel implementation af Black Friday-simulation.
-/// Bruger Parallel.ForEachAsync + ConcurrentBag for at fordele
-/// strategy-the calculation ud over CPU-kerner (jf. kap. 23 §23.3.3).
-/// Strategy er stateless og dermed thread-safe (jf. kap. 23 §23.3.5).
+/// Parallel implementation of the Black Friday simulation.
+/// Uses Parallel.ForEachAsync + ConcurrentBag to distribute
+/// the strategy calculation across CPU cores (cf. chapter 23 §23.3.3).
+/// The strategy is stateless and therefore thread-safe (cf. chapter 23 §23.3.5).
 /// </summary>
 internal sealed class BlackFridaySimulationQueryImpl : IBlackFridaySimulationQuery
 {
@@ -30,7 +30,7 @@ internal sealed class BlackFridaySimulationQueryImpl : IBlackFridaySimulationQue
 
     public async Task<BlackFridayReportDto> Execute(DateTime simulatedDate)
     {
-        // Step 1: Batch-load (samme som sekventiel — undgå N+1, jf. §23.3.2).
+        // Step 1: Batch load (same as the sequential version — avoid N+1, cf. §23.3.2).
         var consultations = await _db.Consultations
             .AsNoTracking()
             .Where(k => k.Status == ConsultationStatus.Planned)
@@ -48,8 +48,8 @@ internal sealed class BlackFridaySimulationQueryImpl : IBlackFridaySimulationQue
             .Where(bt => treatmentTypeIds.Contains(bt.Id))
             .ToDictionaryAsync(bt => bt.Id);
 
-        // Step 2: Parallel calculation. ConcurrentBag tillader flere tråde at
-        // tilføje samtidigt uden lock (jf. §23.3.3).
+        // Step 2: Parallel calculation. ConcurrentBag allows multiple threads to
+        // add concurrently without a lock (cf. §23.3.3).
         var rapport = new ConcurrentBag<DiscountProjectionDto>();
 
         await Parallel.ForEachAsync(
@@ -68,14 +68,12 @@ internal sealed class BlackFridaySimulationQueryImpl : IBlackFridaySimulationQue
                     CoPaymentAmount: bt.CoPaymentAmount.Amount,
                     DiscountAmount: discount.Amount));
 
-                // Body skal være async for Parallel.ForEachAsync — vi har
-                // dog intet faktisk async-arbejde her (alt I/O er færdigt).
+                // The body must be async for Parallel.ForEachAsync — but there is
+                // no actual async work here (all I/O is already done).
                 await Task.CompletedTask;
             });
 
         return new BlackFridayReportDto(
             NumberOfBookings: rapport.Count,
             NumberWithDiscount: rapport.Count(r => r.DiscountAmount > 0),
-            TotalDiscount: rapport.Sum(r => r.DiscountAmount));
-    }
-}
+            TotalDiscount: rapport.Sum(r => 

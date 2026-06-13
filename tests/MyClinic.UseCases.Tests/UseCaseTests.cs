@@ -13,16 +13,16 @@ namespace MyClinic.UseCases.Tests;
 
 public class CreateConsultationUseCaseTests
 {
-    private readonly Mock<IConsultationRepository> _mockKonsRepo = new();
-    private readonly Mock<ITreatmentTypeRepository> _mockBehandTypeRepo = new();
+    private readonly Mock<IConsultationRepository> _mockConsultationRepo = new();
+    private readonly Mock<ITreatmentTypeRepository> _mockTreatmentTypeRepo = new();
     private readonly Mock<IPatientRepository> _mockPatientRepo = new();
     private readonly Mock<IPractitionerRepository> _mockPractitionerRepo = new();
     private readonly Mock<ICoPaymentCalculator> _mockCoPaymentCalculator = new();
     private readonly Mock<IConsultationNotifier> _mockNotifier = new();
 
     private CreateConsultationUseCase CreateSut() => new(
-        _mockKonsRepo.Object,
-        _mockBehandTypeRepo.Object,
+        _mockConsultationRepo.Object,
+        _mockTreatmentTypeRepo.Object,
         _mockPatientRepo.Object,
         _mockPractitionerRepo.Object,
         _mockCoPaymentCalculator.Object,
@@ -34,8 +34,8 @@ public class CreateConsultationUseCaseTests
     private static Patient NewPatient()
         => new("Jens", "010190-1234");
 
-    private static Domain.ValueObjects.TimeSlot TimeRange(DateTime from, DateTime to)
-        => new(from, to);
+    private static Domain.ValueObjects.TimeSlot TimeRange(DateTime start, DateTime end)
+        => new(start, end);
 
     private void SetupCoPayment(double amount = 0)
     {
@@ -51,15 +51,15 @@ public class CreateConsultationUseCaseTests
         var patientId = Guid.NewGuid();
         var practitionerId = Guid.NewGuid();
 
-        _mockBehandTypeRepo.Setup(r => r.GetAsync(typeId))
+        _mockTreatmentTypeRepo.Setup(r => r.GetAsync(typeId))
             .ReturnsAsync(NewTreatmentType());
         _mockPatientRepo.Setup(r => r.GetAsync(patientId))
             .ReturnsAsync(NewPatient());
         _mockPractitionerRepo.Setup(r => r.GetAsync(practitionerId))
-            .ReturnsAsync(new Practitioner("Dr. Pia", "Almen medicin"));
-        _mockKonsRepo.Setup(r => r.GetForPatientAsync(patientId))
+            .ReturnsAsync(new Practitioner("Dr. Pia", "General practice"));
+        _mockConsultationRepo.Setup(r => r.GetForPatientAsync(patientId))
             .ReturnsAsync(new List<Consultation>());
-        _mockKonsRepo.Setup(r => r.GetForPractitionerAsync(practitionerId))
+        _mockConsultationRepo.Setup(r => r.GetForPractitionerAsync(practitionerId))
             .ReturnsAsync(new List<Consultation>());
         SetupCoPayment();
 
@@ -70,8 +70,8 @@ public class CreateConsultationUseCaseTests
 
         await CreateSut().Execute(request);
 
-        _mockKonsRepo.Verify(r => r.AddAsync(It.IsAny<Consultation>()), Times.Once);
-        _mockKonsRepo.Verify(r => r.SaveAsync(), Times.Once);
+        _mockConsultationRepo.Verify(r => r.AddAsync(It.IsAny<Consultation>()), Times.Once);
+        _mockConsultationRepo.Verify(r => r.SaveAsync(), Times.Once);
         _mockNotifier.Verify(
             n => n.NotifyCreatedAsync(It.IsAny<Consultation>(), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -80,7 +80,7 @@ public class CreateConsultationUseCaseTests
     [Fact]
     public async Task GivenUnknownTreatmentType_WhenExecutingUseCase_ThenThrowsNotFoundException()
     {
-        _mockBehandTypeRepo.Setup(r => r.GetAsync(It.IsAny<Guid>()))
+        _mockTreatmentTypeRepo.Setup(r => r.GetAsync(It.IsAny<Guid>()))
             .ReturnsAsync((TreatmentType?)null);
         SetupCoPayment();
 
@@ -100,36 +100,36 @@ public class CreateConsultationUseCaseTests
         var practitionerId1 = Guid.NewGuid();
         var practitionerId2 = Guid.NewGuid();
 
-        var from = DateTime.UtcNow.AddDays(1).Date.AddHours(9);
-        var to = DateTime.UtcNow.AddDays(1).Date.AddHours(10);
+        var start = DateTime.UtcNow.AddDays(1).Date.AddHours(9);
+        var end = DateTime.UtcNow.AddDays(1).Date.AddHours(10);
         var treatmentType = NewTreatmentType();
         var patient = NewPatient();
         var coPaymentCalculator = Mock.Of<ICoPaymentCalculator>(r =>
             r.CalculateCoPaymentAmount(It.IsAny<Domain.ValueObjects.TimeSlot>(), It.IsAny<TreatmentType>(), It.IsAny<Patient>()) == new CoPaymentAmount(0));
 
-        var eksisterende = Consultation.Create(
-            TimeRange(from, to),
+        var existing = Consultation.Create(
+            TimeRange(start, end),
             treatmentType, patient, practitionerId1,
             Array.Empty<Consultation>(), Array.Empty<Consultation>(), coPaymentCalculator);
 
-        _mockBehandTypeRepo.Setup(r => r.GetAsync(typeId))
+        _mockTreatmentTypeRepo.Setup(r => r.GetAsync(typeId))
             .ReturnsAsync(treatmentType);
         _mockPatientRepo.Setup(r => r.GetAsync(patientId))
             .ReturnsAsync(patient);
         _mockPractitionerRepo.Setup(r => r.GetAsync(practitionerId2))
             .ReturnsAsync(new Practitioner("Dr. Lars", "Orthopedics"));
-        _mockKonsRepo.Setup(r => r.GetForPatientAsync(patientId))
-            .ReturnsAsync(new List<Consultation> { eksisterende });
-        _mockKonsRepo.Setup(r => r.GetForPractitionerAsync(practitionerId2))
+        _mockConsultationRepo.Setup(r => r.GetForPatientAsync(patientId))
+            .ReturnsAsync(new List<Consultation> { existing });
+        _mockConsultationRepo.Setup(r => r.GetForPractitionerAsync(practitionerId2))
             .ReturnsAsync(new List<Consultation>());
         SetupCoPayment();
 
         var request = new CreateConsultationRequest(
-            from.AddMinutes(30), to.AddMinutes(30),
+            start.AddMinutes(30), end.AddMinutes(30),
             typeId, patientId, practitionerId2);
 
         await Assert.ThrowsAsync<DomainException>(() => CreateSut().Execute(request));
-        _mockKonsRepo.Verify(r => r.AddAsync(It.IsAny<Consultation>()), Times.Never);
+        _mockConsultationRepo.Verify(r => r.AddAsync(It.IsAny<Consultation>()), Times.Never);
     }
 }
 
@@ -152,9 +152,6 @@ public class CompleteConsultationUseCaseTests
         mockRepo.Setup(r => r.GetAsync(consultation.Id)).ReturnsAsync(consultation);
 
         var useCase = new CompleteConsultationUseCase(mockRepo.Object);
-        await useCase.Execute(new CompleteConsultationRequest(consultation.Id, "Alt OK"));
+        await useCase.Execute(new CompleteConsultationRequest(consultation.Id, "All good"));
 
-        Assert.Equal(Domain.Enums.ConsultationStatus.Completed, consultation.Status);
-        mockRepo.Verify(r => r.SaveAsync(), Times.Once);
-    }
-}
+        Assert.Equal(Domain.Enums.ConsultationStatus.Comp

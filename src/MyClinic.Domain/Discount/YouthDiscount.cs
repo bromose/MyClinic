@@ -8,7 +8,7 @@ public class YouthDiscount : IDiscountStrategy
     private readonly int _maxYouthAge = 18;
     private readonly double _discountPercentage = 10;
 
-    public string Name => "Ungdoms-discount";
+    public string Name => "Youth discount";
 
     public CalculatedDiscount Calculate(TimeSlot time, TreatmentType treatmentType, Patient patient)
     {

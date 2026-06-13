@@ -2,9 +2,9 @@ namespace BusinessLogic;
 
 public class CalculateDiscountService : ICalculateDiscountService
 {
-    public double CalculateDiscountProcent(double price)
+    public double CalculateDiscountPercent(double price)
     {
-        // Next bruger en eksklusiv øvre grænse, så 81 giver værdier from 0 to og med 80.
+        // Next uses an exclusive upper bound, so 81 yields values from 0 through 80.
         return Random.Shared.Next(0, 81);
     }
 }

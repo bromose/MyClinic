@@ -27,7 +27,7 @@ public class ConsultationController : ControllerBase
     }
 
     /// <summary>
-    /// Create en ny consultation.
+    /// Creates a new consultation.
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> Create(CreateConsultationRequest request)
@@ -37,7 +37,7 @@ public class ConsultationController : ControllerBase
     }
 
     /// <summary>
-    /// Get alle consultations.
+    /// Gets all consultations.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetAll()
@@ -47,7 +47,7 @@ public class ConsultationController : ControllerBase
     }
 
     /// <summary>
-    /// Get en consultation via ID.
+    /// Gets a consultation by ID.
     /// </summary>
     [HttpGet("{id}")]
     public async Task<IActionResult> Get(Guid id)
@@ -57,7 +57,7 @@ public class ConsultationController : ControllerBase
     }
 
     /// <summary>
-    /// Complete en consultation med et note.
+    /// Completes a consultation with a note.
     /// </summary>
     [HttpPut("{id}/complete")]
     public async Task<IActionResult> Complete(Guid id, CompleteConsultationRequest request)
@@ -67,7 +67,7 @@ public class ConsultationController : ControllerBase
     }
 
     /// <summary>
-    /// Cancel en consultation.
+    /// Cancels a consultation.
     /// </summary>
     [HttpPut("{id}/cancel")]
     public async Task<IActionResult> Cancel(Guid id)

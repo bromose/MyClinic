@@ -9,17 +9,17 @@ public class CalculatePriceServiceTest
     {
         // Arrange
         var price = 200;
-        var discountProcent = 25;
+        var discountPercent = 25;
         var expected = 150;
 
-        // Mocken erstatter den rigtige CalculateDiscountService, så testen ikke afhænger af tilfældige discounts.
-        var beregnDiscountServiceMock = new Mock<ICalculateDiscountService>();
-        beregnDiscountServiceMock
-            .Setup(service => service.CalculateDiscountProcent(price))
-            .Returns(discountProcent);
+        // The mock replaces the real CalculateDiscountService, so the test does not depend on random discounts.
+        var discountServiceMock = new Mock<ICalculateDiscountService>();
+        discountServiceMock
+            .Setup(service => service.CalculateDiscountPercent(price))
+            .Returns(discountPercent);
 
-        // System under test får mockens objekt gennem constructoren.
-        var service = new CalculatePriceService(beregnDiscountServiceMock.Object);
+        // The system under test receives the mock's object through the constructor.
+        var service = new CalculatePriceService(discountServiceMock.Object);
 
         // Act
         var actual = service.CalculatePriceWithDiscount(price);
@@ -27,9 +27,9 @@ public class CalculatePriceServiceTest
         // Assert
         Assert.Equal(expected, actual);
 
-        // Verify kontrollerer, at CalculatePriceService faktisk bruger the discount service.
-        beregnDiscountServiceMock.Verify(
-            service => service.CalculateDiscountProcent(price),
+        // Verify checks that CalculatePriceService actually uses the discount service.
+        discountServiceMock.Verify(
+            service => service.CalculateDiscountPercent(price),
             Times.Once);
     }
 }

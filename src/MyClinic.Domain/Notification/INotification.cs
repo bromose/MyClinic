@@ -3,18 +3,17 @@ using MyClinic.Domain.Entities;
 namespace MyClinic.Domain.Notification;
 
 /// <summary>
-/// Kontrakt for notifications der sendes to patients når en consultation
-/// oprettes, ændres eller aflyses.
+/// Contract for notifications sent to patients when a consultation
+/// is created, changed or cancelled.
 ///
-/// Interfacet bor i Domain fordi *evnen to at notificere* er en del af
-/// forretnings-modellen (jf. kap. 1 §1.3.9-10). Konkrete implementationer
-/// (Email, SMS, Push, Brevpost) bor i Infrastructure og er udskifteligt
-/// uden at Domain skal ændres — det er Open/Closed Principle (kap. 2 §2.3.3).
+/// The interface lives in Domain because *the ability to notify* is part of
+/// the business model (cf. ch. 1 §1.3.9-10). Concrete implementations
+/// (Email, SMS, Push, postal mail) live in Infrastructure and can be swapped
+/// without changing Domain — that is the Open/Closed Principle (ch. 2 §2.3.3).
 /// </summary>
 public interface INotification
 {
     /// <summary>
-    /// Sender confirmation to patienten på en oprettet consultation.
+    /// Sends a confirmation to the patient for a newly created consultation.
     /// </summary>
-    Task SendConfirmationAsync(Consultation consultation, CancellationToken ct = default);
-}
+    Task SendConfirmationAsync(Consultation consultation, CancellationToken ct = default)
