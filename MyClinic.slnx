@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/MyClinic.Console/MyClinic.Console.csproj" />
     <Project Path="src/MyClinic.Api/MyClinic.Api.csproj" />
+    <Project DefaultStartup="true" Path="src/MyClinic.Blazor/MyClinic.Blazor.csproj" />
     <Project Path="src/MyClinic.Domain/MyClinic.Domain.csproj" />
     <Project Path="src/MyClinic.Infrastructure/MyClinic.Infrastructure.csproj" />
     <Project Path="src/MyClinic.UseCases/MyClinic.UseCases.csproj" />

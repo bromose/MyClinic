@@ -2,8 +2,6 @@ using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MyClinic.Domain.Entities;
-using MyClinic.Domain.Enums;
-using MyClinic.Domain.Discount;
 using MyClinic.Domain.ValueObjects;
 using MyClinic.UseCases.Dtos;
 using MyClinic.UseCases.Consultations;
@@ -268,7 +266,7 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
         count = 12000;
 
     var db = sp.GetRequiredService<AppDbContext>();
-    var beregner = sp.GetRequiredService<ICoPaymentCalculator>();
+
 
     // Sikr masterData findes
     var treatmentTypes = await db.TreatmentTypes.ToListAsync();
@@ -279,17 +277,6 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
     {
         Console.WriteLine("Missing master data. Initialize the DB first.");
         return;
-    }
-
-    // Vi tilføjer en treatmentType med egenbetaling hvis ingen findes —
-    // ellers vil discountsne altid være 0 og benchmarket bliver kedeligt.
-    var betalingsType = treatmentTypes.FirstOrDefault(bt => bt.RequiresCoPayment);
-    if (betalingsType is null)
-    {
-        betalingsType = new TreatmentType("Preventive examination", new CoPaymentAmount(800));
-        db.TreatmentTypes.Add(betalingsType);
-        treatmentTypes.Add(betalingsType);
-        await db.SaveChangesAsync();
     }
 
     var sw = Stopwatch.StartNew();
@@ -314,12 +301,11 @@ static async Task SeedManyConsultationsAsync(IServiceProvider sp)
 
         var consultation = Consultation.Create(
             time,
-            bt,
-            patient,
+            bt.Id,
+            patient.Id,
             practitioner.Id,
             existingForPatient: Array.Empty<Consultation>(),
-            existingForPractitioner: Array.Empty<Consultation>(),
-            coPaymentCalculator: beregner);
+            existingForPractitioner: Array.Empty<Consultation>());
 
         batch.Add(consultation);
 

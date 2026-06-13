@@ -1,0 +1,41 @@
+@using System.Linq.Expressions
+
+<InputSelect id="@Id"
+             TValue="Guid?"
+             Value="Value"
+             ValueChanged="OnValueChanged"
+             ValueExpression="ValueExpression"
+             class="@CssClass">
+    <option value="">@Placeholder</option>
+    @foreach (var consultation in Consultations)
+    {
+        <option value="@consultation.Id">
+            @consultation.From.ToString("yyyy-MM-dd HH:mm") - @consultation.PatientName - @consultation.PractitionerName (@consultation.Status)
+        </option>
+    }
+</InputSelect>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ConsultationDto> Consultations { get; set; } = [];
+
+    [Parameter]
+    public string Id { get; set; } = "consultationSelect";
+
+    [Parameter]
+    public string CssClass { get; set; } = "form-select";
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Select consultation";
+
+    [Parameter]
+    public Guid? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid?> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public Expression<Func<Guid?>> ValueExpression { get; set; } = default!;
+
+    private Task OnValueChanged(Guid? value) => ValueChanged.InvokeAsync(value);
+}

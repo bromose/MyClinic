@@ -1,4 +1,3 @@
-using MyClinic.Domain.Discount;
 using MyClinic.UseCases.Consultations;
 using MyClinic.UseCases.Notification;
 
@@ -20,13 +19,6 @@ public static class UseCasesServiceCollectionExtensions
 
         // Notifications-orkestrator (kap. 1 §1.3.10 + kap. 2 §2.3.3 — polymorfi via DI)
         services.AddScoped<IConsultationNotifier, ConsultationNotifier>();
-
-        // Domainservices
-        services.AddScoped<IDiscountStrategy, StandardDiscount>();
-        services.AddScoped<IDiscountStrategy, YouthDiscount>();
-        services.AddScoped<IDiscountStrategy, SeniorDiscount>();
-        services.AddScoped<IDiscountStrategy, BlackFridayDiscount>();
-        services.AddScoped<ICoPaymentCalculator, CoPaymentCalculator>();
 
         return services;
     }

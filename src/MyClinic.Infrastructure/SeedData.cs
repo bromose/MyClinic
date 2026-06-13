@@ -22,9 +22,9 @@ public class SeedData
 
         if (db.TreatmentTypes.Any()) return;
 
-        var examination = new TreatmentType("Examination", new CoPaymentAmount(0));
-        var vaccination = new TreatmentType("Vaccination", new CoPaymentAmount(100));
-        var kontrol = new TreatmentType("Check-up", new CoPaymentAmount(0));
+        var examination = new TreatmentType("Examination");
+        var vaccination = new TreatmentType("Vaccination");
+        var kontrol = new TreatmentType("Check-up");
 
         db.TreatmentTypes!.AddRange(examination, vaccination, kontrol);
 

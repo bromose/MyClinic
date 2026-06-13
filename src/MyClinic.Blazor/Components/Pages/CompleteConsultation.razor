@@ -1,0 +1,120 @@
+@page "/complete-consultation"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IConsultationReader ConsultationReader
+@inject ICompleteConsultationUseCase CompleteConsultationUseCase
+
+<PageTitle>Complete consultation</PageTitle>
+
+<h2>Complete consultation</h2>
+
+@if (_fejl is not null)
+{
+    <p class="text-danger">@_fejl</p>
+}
+else if (_indlaeser)
+{
+    <p>Indlaeser consultations...</p>
+}
+else if ((ActiveConsultations?.Count ?? 0) == 0)
+{
+    <p>No active consultations.</p>
+}
+else
+{
+    <section>
+        <EditForm Model="_model" OnValidSubmit="OnValidSubmitAsync" FormName="afslut-consultation-form">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <fieldset>
+                <legend>Complete consultation med note</legend>
+
+                <div class="mb-3">
+                    <label for="consultationSelect" class="form-label">Consultation</label>
+                    <ConsultationSelect Id="consultationSelect"
+                                        Consultations="ActiveConsultations ?? []"
+                                        Value="_model.ConsultationId"
+                                        ValueChanged="@(value => _model.ConsultationId = value)"
+                                        ValueExpression="() => _model.ConsultationId" />
+                    <ValidationMessage For="() => _model.ConsultationId" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="noteInput" class="form-label">Note</label>
+                    <InputTextArea id="noteInput" @bind-Value="_model.Note" class="form-control" />
+                    <ValidationMessage For="() => _model.Note" />
+                </div>
+
+                <button class="btn btn-primary" type="submit">Complete</button>
+            </fieldset>
+        </EditForm>
+    </section>
+
+    <section aria-live="polite" class="mt-3">
+        @if (_statusbesked is not null)
+        {
+            <p>@_statusbesked</p>
+        }
+    </section>
+}
+
+@code {
+    private readonly CompleteConsultationInputModel _model = new();
+    private bool _indlaeser = true;
+    private string? _fejl;
+    private string? _statusbesked;
+    [PersistentState]
+    public IReadOnlyList<ConsultationDto>? ActiveConsultations { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GetActiveAsync();
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        _statusbesked = null;
+        _fejl = null;
+        if (_model.ConsultationId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await CompleteConsultationUseCase.Execute(
+                new CompleteConsultationRequest(_model.ConsultationId.Value, _model.Note.Trim()));
+
+            _statusbesked = "Consultation completed.";
+            _model.Note = string.Empty;
+            _model.ConsultationId = null;
+            ActiveConsultations = null;
+            await GetActiveAsync();
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+    }
+
+    private async Task GetActiveAsync()
+    {
+        try
+        {
+            _indlaeser = true;
+            if (ActiveConsultations is null)
+            {
+                var alle = await ConsultationReader.GetAllAsync();
+                ActiveConsultations = alle.Where(x => x.Status != "Cancelled").ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+        finally
+        {
+            _indlaeser = false;
+        }
+    }
+}

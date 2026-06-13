@@ -1,0 +1,100 @@
+@page "/masterData"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ITreatmentTypeReader TreatmentTypeReader
+@inject IPatientReader PatientReader
+@inject IPractitionerReader PractitionerReader
+
+<PageTitle>MasterData</PageTitle>
+
+<h2>MasterData</h2>
+
+@if (_fejl is not null)
+{
+    <p class="text-danger">@_fejl</p>
+}
+else if (_indlaeser)
+{
+    <p>Indlaeser masterData...</p>
+}
+else
+{
+    <section>
+        <h3>TreatmentTypes</h3>
+        @if ((TreatmentTypes?.Count ?? 0) == 0)
+        {
+            <p>Ingen treatmentTypes.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var type in TreatmentTypes ?? [])
+                {
+                    <li>@type.Name</li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section>
+        <h3>Patients</h3>
+        @if ((Patients?.Count ?? 0) == 0)
+        {
+            <p>Ingen patients.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var patient in Patients ?? [])
+                {
+                    <li>@patient.Name</li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section>
+        <h3>Practitioners</h3>
+        @if ((Practitioners?.Count ?? 0) == 0)
+        {
+            <p>Ingen practitioners.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var practitioner in Practitioners ?? [])
+                {
+                    <li>@practitioner.Name (@practitioner.Specialty)</li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private bool _indlaeser = true;
+    private string? _fejl;
+    [PersistentState]
+    public IReadOnlyList<TreatmentTypeDto>? TreatmentTypes { get; set; }
+    [PersistentState]
+    public IReadOnlyList<PatientDto>? Patients { get; set; }
+    [PersistentState]
+    public IReadOnlyList<PractitionerDto>? Practitioners { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            TreatmentTypes ??= await TreatmentTypeReader.GetAllAsync();
+            Patients ??= await PatientReader.GetAllAsync();
+            Practitioners ??= await PractitionerReader.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+        finally
+        {
+            _indlaeser = false;
+        }
+    }
+}

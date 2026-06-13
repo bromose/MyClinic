@@ -1,0 +1,43 @@
+@if (Consultations.Count == 0)
+{
+    <p>(ingen)</p>
+}
+else
+{
+    <section>
+        <table class="table table-striped">
+            <caption>@Caption</caption>
+            <thead>
+                <tr>
+                    <th scope="col">From</th>
+                    <th scope="col">To</th>
+                    <th scope="col">Patient</th>
+                    <th scope="col">Practitioner</th>
+                    <th scope="col">TreatmentType</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var consultation in Consultations)
+                {
+                    <tr>
+                        <td>@consultation.From.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@consultation.To.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@consultation.PatientName</td>
+                        <td>@consultation.PractitionerName</td>
+                        <td>@consultation.TreatmentTypeName</td>
+                        <td>@consultation.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ConsultationDto> Consultations { get; set; } = [];
+
+    [Parameter]
+    public string Caption { get; set; } = "Consultations";
+}

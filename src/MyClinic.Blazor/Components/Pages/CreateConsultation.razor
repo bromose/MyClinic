@@ -1,0 +1,147 @@
+@page "/create-consultation"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ITreatmentTypeReader TreatmentTypeReader
+@inject IPatientReader PatientReader
+@inject IPractitionerReader PractitionerReader
+@inject ICreateConsultationUseCase CreateConsultationUseCase
+
+<PageTitle>Create consultation</PageTitle>
+
+<h2>Create consultation</h2>
+
+@if (_fejl is not null)
+{
+    <p class="text-danger">@_fejl</p>
+}
+else if (_indlaeser)
+{
+    <p>Indlaeser masterData...</p>
+}
+else
+{
+    <section>
+        <EditForm Model="_model" OnValidSubmit="OnValidSubmitAsync" FormName="create-consultation-form">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <fieldset>
+                <legend>Ny consultation</legend>
+
+                <div class="mb-3">
+                    <label for="fraInput" class="form-label">From</label>
+                    <InputDate id="fraInput" Type="InputDateType.DateTimeLocal" @bind-Value="_model.From" class="form-control" />
+                    <ValidationMessage For="() => _model.From" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="tilInput" class="form-label">To</label>
+                    <InputDate id="tilInput" Type="InputDateType.DateTimeLocal" @bind-Value="_model.To" class="form-control" />
+                    <ValidationMessage For="() => _model.To" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="treatmentTypeSelect" class="form-label">TreatmentType</label>
+                    <InputSelect id="treatmentTypeSelect" @bind-Value="_model.TreatmentTypeId" class="form-select">
+                        <option value="">Select treatmentType</option>
+                        @foreach (var type in TreatmentTypes ?? [])
+                        {
+                            <option value="@type.Id">@type.Name</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => _model.TreatmentTypeId" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="patientSelect" class="form-label">Patient</label>
+                    <InputSelect id="patientSelect" @bind-Value="_model.PatientId" class="form-select">
+                        <option value="">Select patient</option>
+                        @foreach (var patient in Patients ?? [])
+                        {
+                            <option value="@patient.Id">@patient.Name</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => _model.PatientId" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="practitionerSelect" class="form-label">Practitioner</label>
+                    <InputSelect id="practitionerSelect" @bind-Value="_model.PractitionerId" class="form-select">
+                        <option value="">Select practitioner</option>
+                        @foreach (var practitioner in Practitioners ?? [])
+                        {
+                            <option value="@practitioner.Id">@practitioner.Name (@practitioner.Specialty)</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => _model.PractitionerId" />
+                </div>
+
+                <button class="btn btn-primary" type="submit">Create</button>
+            </fieldset>
+        </EditForm>
+    </section>
+
+    <section aria-live="polite" class="mt-3">
+        @if (_statusbesked is not null)
+        {
+            <p>@_statusbesked</p>
+        }
+    </section>
+}
+
+@code {
+    private readonly CreateConsultationInputModel _model = new();
+    private bool _indlaeser = true;
+    private string? _fejl;
+    private string? _statusbesked;
+    [PersistentState]
+    public IReadOnlyList<TreatmentTypeDto>? TreatmentTypes { get; set; }
+    [PersistentState]
+    public IReadOnlyList<PatientDto>? Patients { get; set; }
+    [PersistentState]
+    public IReadOnlyList<PractitionerDto>? Practitioners { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            TreatmentTypes ??= await TreatmentTypeReader.GetAllAsync();
+            Patients ??= await PatientReader.GetAllAsync();
+            Practitioners ??= await PractitionerReader.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+        finally
+        {
+            _indlaeser = false;
+        }
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        _statusbesked = null;
+        _fejl = null;
+
+        if (_model.From is null || _model.To is null || _model.TreatmentTypeId is null || _model.PatientId is null || _model.PractitionerId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await CreateConsultationUseCase.Execute(new CreateConsultationRequest(
+                _model.From.Value,
+                _model.To.Value,
+                _model.TreatmentTypeId.Value,
+                _model.PatientId.Value,
+                _model.PractitionerId.Value));
+
+            _statusbesked = "Consultation created.";
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+    }
+}

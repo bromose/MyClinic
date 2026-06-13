@@ -1,0 +1,47 @@
+@page "/consultations"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IConsultationReader ConsultationReader
+
+<PageTitle>Consultations</PageTitle>
+
+<h2>Consultations</h2>
+
+@if (_fejl is not null)
+{
+    <p class="text-danger">@_fejl</p>
+}
+else if (_indlaeser)
+{
+    <p>Indlaeser consultations...</p>
+}
+else if ((TheConsultations?.Count ?? 0) == 0)
+{
+    <p>(ingen)</p>
+}
+else
+{
+    <ConsultationTable Consultations="TheConsultations ?? []" Caption="All consultations" />
+}
+
+@code {
+    private bool _indlaeser = true;
+    private string? _fejl;
+    [PersistentState]
+    public IReadOnlyList<ConsultationDto>? TheConsultations { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            TheConsultations ??= await ConsultationReader.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+        finally
+        {
+            _indlaeser = false;
+        }
+    }
+}

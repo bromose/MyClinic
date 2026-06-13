@@ -1,6 +1,5 @@
 using MyClinic.Domain.Entities;
 using MyClinic.Domain.Exceptions;
-using MyClinic.Domain.Discount;
 using MyClinic.Domain.ValueObjects;
 using MyClinic.UseCases.Dtos;
 using MyClinic.UseCases.Notification;
@@ -13,7 +12,6 @@ internal sealed class CreateConsultationUseCase : ICreateConsultationUseCase
     private readonly ITreatmentTypeRepository _treatmentTypeRepo;
     private readonly IPatientRepository _patientRepo;
     private readonly IPractitionerRepository _practitionerRepo;
-    private readonly ICoPaymentCalculator _coPaymentCalculator;
     private readonly IConsultationNotifier _notifier;
 
     public CreateConsultationUseCase(
@@ -21,14 +19,12 @@ internal sealed class CreateConsultationUseCase : ICreateConsultationUseCase
         ITreatmentTypeRepository treatmentTypeRepo,
         IPatientRepository patientRepo,
         IPractitionerRepository practitionerRepo,
-        ICoPaymentCalculator coPaymentCalculator,
         IConsultationNotifier notifier)
     {
         _consultationRepo = consultationRepo;
         _treatmentTypeRepo = treatmentTypeRepo;
         _patientRepo = patientRepo;
         _practitionerRepo = practitionerRepo;
-        _coPaymentCalculator = coPaymentCalculator;
         _notifier = notifier;
     }
 
@@ -50,12 +46,11 @@ internal sealed class CreateConsultationUseCase : ICreateConsultationUseCase
         var time = new TimeSlot(request.From, request.To);
         var consultation = Consultation.Create(
             time,
-            treatmentType,
-            patient,
+            treatmentType.Id,
+            patient.Id,
             request.PractitionerId,
             patientBookings,
-            practitionerBookings,
-            _coPaymentCalculator
+            practitionerBookings
             );
 
         // 3. Persistér

@@ -1,0 +1,111 @@
+@page "/cancel-consultation"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IConsultationReader ConsultationReader
+@inject ICancelConsultationUseCase CancelConsultationUseCase
+
+<PageTitle>Cancel consultation</PageTitle>
+
+<h2>Cancel consultation</h2>
+
+@if (_fejl is not null)
+{
+    <p class="text-danger">@_fejl</p>
+}
+else if (_indlaeser)
+{
+    <p>Indlaeser consultations...</p>
+}
+else if ((ActiveConsultations?.Count ?? 0) == 0)
+{
+    <p>No active consultations.</p>
+}
+else
+{
+    <section>
+        <EditForm Model="_model" OnValidSubmit="OnValidSubmitAsync" FormName="cancel-consultation-form">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <fieldset>
+                <legend>Cancel consultation</legend>
+
+                <div class="mb-3">
+                    <label for="consultationSelect" class="form-label">Consultation</label>
+                    <ConsultationSelect Id="consultationSelect"
+                                        Consultations="ActiveConsultations ?? []"
+                                        Value="_model.ConsultationId"
+                                        ValueChanged="@(value => _model.ConsultationId = value)"
+                                        ValueExpression="() => _model.ConsultationId" />
+                    <ValidationMessage For="() => _model.ConsultationId" />
+                </div>
+
+                <button class="btn btn-warning" type="submit">Cancel</button>
+            </fieldset>
+        </EditForm>
+    </section>
+
+    <section aria-live="polite" class="mt-3">
+        @if (_statusbesked is not null)
+        {
+            <p>@_statusbesked</p>
+        }
+    </section>
+}
+
+@code {
+    private readonly CancelConsultationInputModel _model = new();
+    private bool _indlaeser = true;
+    private string? _fejl;
+    private string? _statusbesked;
+    [PersistentState]
+    public IReadOnlyList<ConsultationDto>? ActiveConsultations { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GetActiveAsync();
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        _statusbesked = null;
+        _fejl = null;
+        if (_model.ConsultationId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await CancelConsultationUseCase.Execute(new CancelConsultationRequest(_model.ConsultationId.Value));
+            _statusbesked = "Consultation cancelled.";
+            _model.ConsultationId = null;
+            ActiveConsultations = null;
+            await GetActiveAsync();
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+    }
+
+    private async Task GetActiveAsync()
+    {
+        try
+        {
+            _indlaeser = true;
+            if (ActiveConsultations is null)
+            {
+                var alle = await ConsultationReader.GetAllAsync();
+                ActiveConsultations = alle.Where(x => x.Status != "Cancelled").ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            _fejl = ex.Message;
+        }
+        finally
+        {
+            _indlaeser = false;
+        }
+    }
+}
