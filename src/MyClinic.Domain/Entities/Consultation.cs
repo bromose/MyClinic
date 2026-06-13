@@ -1,5 +1,6 @@
 using MyClinic.Domain.Enums;
 using MyClinic.Domain.Exceptions;
+using MyClinic.Domain.Discount;
 using MyClinic.Domain.ValueObjects;
 
 namespace MyClinic.Domain.Entities;
@@ -28,6 +29,7 @@ public class Consultation : AggregateRoot
 
     public string Note { get; private set; } = string.Empty;
     public ConsultationStatus Status { get; private set; }
+    public CoPaymentAmount CoPaymentAmount { get; private set; } = new(0);
 
     public bool IsActive => Status != ConsultationStatus.Cancelled;
 
@@ -68,15 +70,21 @@ public class Consultation : AggregateRoot
     /// </summary>
     public static Consultation Create(
         TimeSlot time,
-        Guid treatmentTypeId,
-        Guid patientId,
+        TreatmentType treatmentType,
+        Patient patient,
         Guid practitionerId,
         IEnumerable<Consultation> existingForPatient,
-        IEnumerable<Consultation> existingForPractitioner)
+        IEnumerable<Consultation> existingForPractitioner,
+        ICoPaymentCalculator coPaymentCalculator)
     {
-        var consultation = new Consultation(time, treatmentTypeId, patientId, practitionerId);
+        var consultation = new Consultation(time, treatmentType.Id, patient.Id, practitionerId);
 
         consultation.ValidateNoOverlap(existingForPatient, existingForPractitioner);
+        consultation.CoPaymentAmount =
+            coPaymentCalculator.CalculateCoPaymentAmount(time,
+                treatmentType,
+                patient);
+
         return consultation;
     }
 

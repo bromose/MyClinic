@@ -10,6 +10,7 @@ public class ConsultationConfiguration : IEntityTypeConfiguration<Consultation>
     {
         b.HasKey(k => k.Id);
         b.ComplexProperty(k => k.Time, t => t.ToJson());
+        b.ComplexProperty(c => c.CoPaymentAmount, t => t.ToJson());
         b.Property(k => k.Status).HasConversion<string>();
     }
 }

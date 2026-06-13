@@ -9,5 +9,6 @@ public class TreatmentTypeConfiguration : IEntityTypeConfiguration<TreatmentType
     public void Configure(EntityTypeBuilder<TreatmentType> b)
     {
         b.HasKey(k => k.Id);
+        b.ComplexProperty(c => c.CoPaymentAmount, t => t.ToJson());
     }
 }

@@ -1,6 +1,7 @@
 using MyClinic.Domain.Entities;
 using MyClinic.Domain.Enums;
 using MyClinic.Domain.Exceptions;
+using MyClinic.Domain.Discount;
 using MyClinic.Domain.ValueObjects;
 using FixtureBuilder;
 using Xunit;
@@ -47,13 +48,14 @@ public class TimeSlotTests
 public class ConsultationTests
 {
     private readonly Guid _practitionerId = Guid.NewGuid();
-    
+    private readonly ICoPaymentCalculator _coPaymentCalculator = new StubCoPaymentCalculator();
+
     private TimeSlot TimeRange(int fromHour, int toHour)
         => new(DateTime.UtcNow.AddDays(1).Date.AddHours(fromHour),
                DateTime.UtcNow.AddDays(1).Date.AddHours(toHour));
 
     private static TreatmentType NewTreatmentType()
-        => new("Examination");
+        => new("Examination", new CoPaymentAmount(350));
 
     private static Patient NewPatient()
         => new("Jens Jensen", "010190-1234");
@@ -65,11 +67,12 @@ public class ConsultationTests
     {
         return Consultation.Create(
             time ?? TimeRange(9, 10),
-            NewTreatmentType().Id,
-            patient?.Id ?? NewPatient().Id,
+            NewTreatmentType(),
+            patient ?? NewPatient(),
             practitionerId ?? _practitionerId,
             existingForPatient: Array.Empty<Consultation>(),
-            existingForPractitioner: Array.Empty<Consultation>());
+            existingForPractitioner: Array.Empty<Consultation>(),
+            coPaymentCalculator: _coPaymentCalculator);
     }
 
     [Fact]
@@ -112,8 +115,8 @@ public class ConsultationTests
     {
         var fortid = new TimeSlot(DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(-1));
         Assert.Throws<DomainException>(() =>
-            Consultation.Create(fortid, NewTreatmentType().Id, NewPatient().Id, _practitionerId,
-                Array.Empty<Consultation>(), Array.Empty<Consultation>()));
+            Consultation.Create(fortid, NewTreatmentType(), NewPatient(), _practitionerId,
+                Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator));
     }
 
     [Fact]
@@ -121,14 +124,15 @@ public class ConsultationTests
     {
         var patient = NewPatient();
         var eksisterende = Consultation.Create(
-            TimeRange(9, 10), NewTreatmentType().Id, patient.Id, _practitionerId,
-            Array.Empty<Consultation>(), Array.Empty<Consultation>());
+            TimeRange(9, 10), NewTreatmentType(), patient, _practitionerId,
+            Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
 
         Assert.Throws<DomainException>(() =>
             Consultation.Create(
-                TimeRange(9, 11), NewTreatmentType().Id, patient.Id, Guid.NewGuid(),
+                TimeRange(9, 11), NewTreatmentType(), patient, Guid.NewGuid(),
                 existingForPatient: new[] { eksisterende },
-                existingForPractitioner: Array.Empty<Consultation>()));
+                existingForPractitioner: Array.Empty<Consultation>(),
+                coPaymentCalculator: _coPaymentCalculator));
     }
 
     [Fact]
@@ -137,14 +141,15 @@ public class ConsultationTests
         var practitionerId = Guid.NewGuid();
         var patient = NewPatient();
         var eksisterende = Consultation.Create(
-            TimeRange(9, 10), NewTreatmentType().Id, patient.Id, practitionerId,
-            Array.Empty<Consultation>(), Array.Empty<Consultation>());
+            TimeRange(9, 10), NewTreatmentType(), patient, practitionerId,
+            Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
 
         Assert.Throws<DomainException>(() =>
             Consultation.Create(
-                TimeRange(9, 11), NewTreatmentType().Id, NewPatient().Id, practitionerId,
+                TimeRange(9, 11), NewTreatmentType(), NewPatient(), practitionerId,
                 existingForPatient: Array.Empty<Consultation>(),
-                existingForPractitioner: new[] { eksisterende }));
+                existingForPractitioner: new[] { eksisterende },
+                coPaymentCalculator: _coPaymentCalculator));
     }
 
     [Fact]
@@ -153,13 +158,14 @@ public class ConsultationTests
         var patient = NewPatient();
         var practitionerId = Guid.NewGuid();
         var eksisterende = Consultation.Create(
-            TimeRange(9, 10), NewTreatmentType().Id, patient.Id, practitionerId,
-            Array.Empty<Consultation>(), Array.Empty<Consultation>());
+            TimeRange(9, 10), NewTreatmentType(), patient, practitionerId,
+            Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
 
         var newConsultation = Consultation.Create(
-            TimeRange(10, 11), NewTreatmentType().Id, patient.Id, practitionerId,
+            TimeRange(10, 11), NewTreatmentType(), patient, practitionerId,
             existingForPatient: new[] { eksisterende },
-            existingForPractitioner: new[] { eksisterende });
+            existingForPractitioner: new[] { eksisterende },
+            coPaymentCalculator: _coPaymentCalculator);
         Assert.NotNull(newConsultation);
     }
 
@@ -169,14 +175,15 @@ public class ConsultationTests
         var patient = NewPatient();
         var practitionerId = Guid.NewGuid();
         var cancelled = Consultation.Create(
-            TimeRange(9, 10), NewTreatmentType().Id, patient.Id, practitionerId,
-            Array.Empty<Consultation>(), Array.Empty<Consultation>());
+            TimeRange(9, 10), NewTreatmentType(), patient, practitionerId,
+            Array.Empty<Consultation>(), Array.Empty<Consultation>(), _coPaymentCalculator);
         cancelled.Cancel();
 
         var newConsultation = Consultation.Create(
-            TimeRange(9, 10), NewTreatmentType().Id, patient.Id, practitionerId,
+            TimeRange(9, 10), NewTreatmentType(), patient, practitionerId,
             existingForPatient: new[] { cancelled },
-            existingForPractitioner: new[] { cancelled });
+            existingForPractitioner: new[] { cancelled },
+            coPaymentCalculator: _coPaymentCalculator);
         Assert.NotNull(newConsultation);
     }
 
@@ -215,6 +222,8 @@ public class ConsultationTests
 
 public class ConsultationCreateTests
 {
+    private static readonly ICoPaymentCalculator CoPaymentCalculator = new StubCoPaymentCalculator();
+
     [Fact]
     public void GivenEmptyPractitionerId_WhenCreatingConsultation_ThenThrowsDomainException()
     {
@@ -223,10 +232,17 @@ public class ConsultationCreateTests
         Assert.Throws<DomainException>(() =>
             Consultation.Create(
                 time,
-                new TreatmentType("Examination").Id,
-                new Patient("Jens", "010190-1234").Id,
+                new TreatmentType("Examination", new CoPaymentAmount(200)),
+                new Patient("Jens", "010190-1234"),
                 Guid.Empty,
                 Array.Empty<Consultation>(),
-                Array.Empty<Consultation>()));
+                Array.Empty<Consultation>(),
+                CoPaymentCalculator));
     }
+}
+
+internal sealed class StubCoPaymentCalculator : ICoPaymentCalculator
+{
+    public CoPaymentAmount CalculateCoPaymentAmount(TimeSlot time, TreatmentType treatmentType, Patient patient)
+        => new(treatmentType.CoPaymentAmount.Amount);
 }
